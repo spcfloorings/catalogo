@@ -61,17 +61,17 @@
 
   function actualizarContadores(animar = false) {
     if (!window.Carrito) return;
-    /* Suma de cantidades de cada línea (unidades/cajas/piezas), no sf ni dinero. */
-    const total = window.Carrito.totalUnidades();
-    const vacio = total === 0;
+    /* Artículos distintos en el carrito (líneas/IDs), no la suma de cantidades. */
+    const articulos = window.Carrito.contarArticulos();
+    const vacio = articulos === 0;
     for (const nodo of document.querySelectorAll("[data-carrito-contador]")) {
-      nodo.textContent = String(total);
+      nodo.textContent = String(articulos);
       nodo.hidden = vacio;
     }
     for (const enlace of document.querySelectorAll("[data-carrito-enlace]")) {
-      enlace.setAttribute("aria-label", etiquetaCarrito(total));
+      enlace.setAttribute("aria-label", etiquetaCarrito(articulos));
     }
-    ultimoTotal = total;
+    ultimoTotal = articulos;
   }
 
   function crearBotonAgregar(material) {

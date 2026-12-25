@@ -121,12 +121,18 @@
     return guardarCarrito([]);
   }
 
-  /* Total de artículos = suma de cantidades (unidades/cajas/piezas), no de líneas ni de sf/dinero. */
+  /* Total de unidades = suma de cantidades (cajas/piezas); NO es el contador visible. */
   function totalUnidades(carrito) {
     return (Array.isArray(carrito) ? carrito : leerCarrito()).reduce((suma, item) => {
       const cantidad = Number(item && item.cantidad);
       return suma + (Number.isFinite(cantidad) && cantidad > 0 ? Math.floor(cantidad) : 0);
     }, 0);
+  }
+
+  /* Artículos distintos = número de líneas/IDs diferentes en el carrito (contador visible). */
+  function contarArticulos(carrito) {
+    const lista = Array.isArray(carrito) ? normalizarCarrito(carrito) : leerCarrito();
+    return lista.length;
   }
 
   /* ===== Catálogo vigente ===== */
@@ -289,6 +295,7 @@
     eliminar,
     vaciar,
     totalUnidades,
+    contarArticulos,
     cargarMateriales,
     resolver,
     totalPedido,

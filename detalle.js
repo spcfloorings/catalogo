@@ -3,8 +3,8 @@
 
   /* ===== Configuración ===== */
   const DATA_URL = "data/materiales.json";
-  const IDIOMA = "es-US";
-  const MONEDA = "USD";
+  const CONFIG_DEFECTO = { moneda: "USD", idioma: "es-US" };
+  let configSitio = { ...CONFIG_DEFECTO };
   const tr = (clave, parametros) => window.I18n.t(clave, parametros);
 
   /*
@@ -18,10 +18,25 @@
     correo: "",
   };
 
-  const formatoPrecio = new Intl.NumberFormat(IDIOMA, {
-    style: "currency",
-    currency: MONEDA,
-  });
+  function formatearMonto(valor) {
+    if (window.SitioConfig && typeof window.SitioConfig.formatearMonto === "function") {
+      try {
+        return window.SitioConfig.formatearMonto(valor, configSitio);
+      } catch (error) {
+        /* Se usa el respaldo USD de abajo. */
+      }
+    }
+    const numero = Number(valor);
+    if (!Number.isFinite(numero)) return "—";
+    try {
+      return new Intl.NumberFormat(CONFIG_DEFECTO.idioma, {
+        style: "currency",
+        currency: CONFIG_DEFECTO.moneda,
+      }).format(numero);
+    } catch (error) {
+      return `$${numero.toFixed(2)}`;
+    }
+  }
 
   function textoLimpio(valor) {
     if (typeof valor === "string") return valor.trim();
@@ -47,7 +62,7 @@
   function formatearPrecio(material) {
     const precio = precioNumerico(material);
     if (precio === null) return tr("detalle.precioNoDisponible");
-    const base = formatoPrecio.format(precio);
+    const base = formatearMonto(precio);
     const unidad = unidadMaterial(material);
     return unidad ? `${base} / ${unidad}` : base;
   }
@@ -366,6 +381,18 @@
       repintar = avisoSinId;
       repintar();
       return;
+    }
+
+    try {
+      if (window.SitioConfig && typeof window.SitioConfig.cargar === "function") {
+        const cargada = await window.SitioConfig.cargar();
+        configSitio = {
+          ...CONFIG_DEFECTO,
+          ...(cargada && typeof cargada === "object" ? cargada : {}),
+        };
+      }
+    } catch (error) {
+      configSitio = { ...CONFIG_DEFECTO };
     }
 
     try {

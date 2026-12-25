@@ -268,7 +268,7 @@
     const hayItems = items.length > 0;
     const disponibles = items.filter((item) => item.disponible);
     const total = window.Carrito.totalPedido(items);
-    const unidades = window.Carrito.totalUnidades(carrito);
+    const articulos = window.Carrito.contarArticulos(carrito);
     const pulsoId = idPulso;
     idPulso = null;
 
@@ -280,7 +280,7 @@
     );
 
     resumen.textContent = hayItems
-      ? tr(unidades === 1 ? "carrito.resumenUno" : "carrito.resumenVarios", { n: unidades })
+      ? tr(articulos === 1 ? "carrito.resumenUno" : "carrito.resumenVarios", { n: articulos })
       : "";
     totalEl.textContent = formatearMonto(total);
     btnEnviar.disabled = disponibles.length === 0;
