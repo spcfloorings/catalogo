@@ -93,5 +93,30 @@
       "img/CAT-0013-4.webp"
     ],
     "video_url": "https://www.youtube.com/watch?v=akSgph-8TjQ"
+  },
+  {
+    "catalogo_id": "CAT-0014",
+    "catalogo_nombre": "Village Husk 20 mill",
+    "catalogo_precio": 2.5,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "LVP",
+    "catalogo_descripcion": "Wear Layer\t20MIL\r\nPlank Width\t7.09″\r\nMaximum Plank Length\t48.03″\r\nDensity Per Sq Meter 2000 KGS\r\nMaterial\t100% VIRGIN MATERIAL\r\nThickness\t5.5MM (4MM SPC CORE PLUS 1.5MM IXPE PADDING)\r\nFinish\tDeep Embossed Texture\r\nLocking System\tVALINGE 2G Angle/Angle\r\n\r\nCoverage Area Per Box\t28.365 Sq. Ft. /Box",
+    "img": "img/CAT-0014-1.webp",
+    "imagenes": [
+      "img/CAT-0014-1.webp",
+      "img/CAT-0014-2.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0015",
+    "catalogo_nombre": "Marine Storm",
+    "catalogo_precio": 2.5,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "LVP",
+    "catalogo_descripcion": "Wear Layer\t20MIL\r\nPlank Width\t7.09″\r\nMaximum Plank Length\t48.03″\r\nDensity Per Sq Meter\t2000 KGS\r\nMaterial\t100% VIRGIN MATERIAL\r\nThickness\t5.5MM (4MM SPC CORE PLUS 1.5MM IXPE PADDING)\r\nFinish\tDeep Embossed Texture\r\nLocking System\tVALINGE 2G Angle/Angle\r\n28.365 Sq. Ft. /Box",
+    "img": "img/CAT-0015-1.webp",
+    "imagenes": [
+      "img/CAT-0015-1.webp"
+    ]
   }
 ]
