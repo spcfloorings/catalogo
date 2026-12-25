@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Carrito — Lista de material</title>
+  <meta name="description" content="Carrito de materiales: revisa cantidades y envía tu pedido por mensaje de texto, WhatsApp o descargando la Orden de Material en PDF." data-i18n-content="meta.carrito">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/cabecera-menu.css">
+  <link rel="stylesheet" href="css/carrito.css">
+  <link rel="stylesheet" href="css/tema.css">
+  <link rel="stylesheet" href="css/tema-carrito.css">
+  <script src="js/i18n.js" defer></script>
+  <script src="js/site-config.js" defer></script>
+  <script src="js/carrito-core.js" defer></script>
+  <script src="js/carrito-ui.js" defer></script>
+  <script src="js/menu-lateral.js" defer></script>
+  <script src="js/pdf-orden.js" defer></script>
+  <script src="js/carrito-pagina.js" defer></script>
+</head>
+<body class="pagina-carrito" data-titulo-i18n="titulo.carrito">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="marca" href="index.html" aria-label="Lista de material, ir al catálogo" data-i18n-aria-label="marca.irCatalogoAria">
+        <span class="marca-sello" aria-hidden="true">LM</span>
+        <span class="marca-texto">
+          <span class="marca-titulo" data-i18n="marca.nombre">Lista de material</span>
+          <span class="marca-sub" data-i18n="marca.subCarrito">Carrito</span>
+        </span>
+      </a>
+      <div class="header-acciones">
+        <div class="selector-idioma" role="group" aria-label="Idioma del sitio" data-i18n-aria-label="idioma.grupoAria">
+          <button type="button" class="idioma-btn" data-idioma="es" aria-pressed="true" aria-label="Ver el sitio en español" data-i18n-aria-label="idioma.aEs">ES</button>
+          <span class="idioma-sep" aria-hidden="true"></span>
+          <button type="button" class="idioma-btn" data-idioma="en" aria-pressed="false" aria-label="Ver el sitio en inglés" data-i18n-aria-label="idioma.aEn">EN</button>
+        </div>
+        <a class="accion-cabecera" data-carrito-enlace href="carrito.html" aria-label="Ver carrito, vacío">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M3 4h2.2l2.3 10.2a1.5 1.5 0 0 0 1.46 1.18h8.2a1.5 1.5 0 0 0 1.46-1.15L20.5 7.5H6.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19.5" r="1.4" fill="currentColor"/><circle cx="17.3" cy="19.5" r="1.4" fill="currentColor"/></svg>
+          <span class="carrito-contador" data-carrito-contador hidden>0</span>
+        </a>
+        <button type="button" class="accion-cabecera" id="menu-abrir" aria-label="Abrir menú" data-i18n-aria-label="cabecera.abrirMenu" aria-expanded="false" aria-controls="menu-lateral">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="drawer-fondo" id="menu-fondo" hidden></div>
+  <aside class="drawer" id="menu-lateral" role="dialog" aria-modal="true" aria-labelledby="menu-titulo" tabindex="-1" hidden>
+    <div class="drawer-cabecera">
+      <h2 class="drawer-titulo" id="menu-titulo" data-i18n="menu.titulo">Menú</h2>
+      <button type="button" class="drawer-cerrar" id="menu-cerrar" aria-label="Cerrar menú" data-i18n-aria-label="menu.cerrar">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="drawer-idioma">
+      <span class="drawer-idioma-etiqueta" data-i18n="idioma.etiqueta">Idioma</span>
+      <div class="selector-idioma selector-idioma--drawer" role="group" aria-label="Idioma del sitio" data-i18n-aria-label="idioma.grupoAria">
+        <button type="button" class="idioma-btn" data-idioma="es" aria-pressed="true" aria-label="Ver el sitio en español" data-i18n-aria-label="idioma.aEs">ES</button>
+        <span class="idioma-sep" aria-hidden="true"></span>
+        <button type="button" class="idioma-btn" data-idioma="en" aria-pressed="false" aria-label="Ver el sitio en inglés" data-i18n-aria-label="idioma.aEn">EN</button>
+      </div>
+    </div>
+    <nav class="drawer-nav" aria-label="Navegación principal" data-i18n-aria-label="menu.navAria">
+      <a href="index.html"><span data-i18n="menu.catalogo">Catálogo</span></a>
+      <a href="carrito.html" data-carrito-enlace aria-current="page"><span data-i18n="menu.carrito">Carrito</span> <span class="drawer-nav-contador" data-carrito-contador hidden>0</span></a>
+    </nav>
+    <section class="drawer-contacto" aria-labelledby="menu-contacto-titulo">
+      <h3 class="drawer-subtitulo" id="menu-contacto-titulo" data-i18n="menu.contacto">Contacto</h3>
+      <ul class="drawer-contacto-lista" id="menu-contacto">
+        <li data-contacto="llamadas" hidden>
+          <a id="contacto-llamadas" href="tel:">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6.5 3.5h2.4l1.6 4-2 1.4a12.5 12.5 0 0 0 5.6 5.6l1.4-2 4 1.6v2.4a2 2 0 0 1-2.1 2A16.4 16.4 0 0 1 4.5 5.6a2 2 0 0 1 2-2.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            <span data-i18n="menu.llamar">Llamar</span>
+          </a>
+        </li>
+        <li data-contacto="sms" hidden>
+          <a id="contacto-sms" href="sms:">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 15V7A1.5 1.5 0 0 1 4 5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span data-i18n="menu.sms">Enviar texto</span>
+          </a>
+        </li>
+        <li data-contacto="email" hidden>
+          <a id="contacto-email" href="mailto:">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="3" y="5.5" width="18" height="13" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="menu.email">Enviar email</span>
+          </a>
+        </li>
+      </ul>
+      <p class="drawer-aviso" id="menu-contacto-vacio" hidden data-i18n="menu.contactoVacio">Los datos de contacto aún no están configurados.</p>
+    </section>
+    <p class="drawer-negocio" id="menu-negocio" hidden></p>
+  </aside>
+
+  <main class="wrap">
+    <div class="carrito-cabecera">
+      <h1 class="carrito-titulo" id="carrito-titulo" data-i18n="carrito.titulo">Tu carrito</h1>
+      <p class="carrito-resumen" id="carrito-resumen" aria-live="polite"></p>
+    </div>
+
+    <p id="carrito-estado" class="estado" role="status" hidden></p>
+
+    <section id="carrito-vacio" class="carrito-vacio" aria-label="Carrito vacío" data-i18n-aria-label="carrito.vacioAria" hidden>
+      <p class="carrito-vacio-titulo" data-i18n="carrito.vacioTitulo">Tu carrito está vacío</p>
+      <p class="carrito-vacio-texto" data-i18n="carrito.vacioTexto">Agrega materiales desde el catálogo para armar tu pedido.</p>
+      <a class="btn btn--primario" href="index.html" data-i18n="carrito.explorar">Explorar el catálogo</a>
+    </section>
+
+    <section id="carrito-lista" class="carrito-lista" aria-label="Artículos del carrito" data-i18n-aria-label="carrito.listaAria" hidden></section>
+
+    <div id="carrito-pie" class="carrito-pie" hidden>
+      <div class="carrito-total" id="carrito-total-bloque">
+        <span class="carrito-total-icono" aria-hidden="true">
+          <svg viewBox="0 0 48 32" width="44" height="30" aria-hidden="true" focusable="false">
+            <rect x="1.5" y="3.5" width="45" height="25" rx="4.5" fill="currentColor" opacity=".12"/>
+            <rect x="1.5" y="3.5" width="45" height="25" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <rect x="5.5" y="7.5" width="37" height="17" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".55"/>
+            <circle cx="24" cy="16" r="5.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M24 12.4v7.2M26.6 13.9h-3.4a1.55 1.55 0 0 0 0 3.1h1.6a1.55 1.55 0 0 1 0 3.1h-3.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="10.5" cy="16" r="1.35" fill="currentColor" opacity=".7"/>
+            <circle cx="37.5" cy="16" r="1.35" fill="currentColor" opacity=".7"/>
+          </svg>
+        </span>
+        <div class="carrito-total-texto">
+          <p class="carrito-total-etiqueta" data-i18n="carrito.totalEtiqueta">Valor estimado no exacto</p>
+          <p class="carrito-total-valor" id="carrito-total" aria-live="polite">$0.00</p>
+        </div>
+      </div>
+      <p class="carrito-nota" data-i18n="carrito.nota">Los precios se toman del catálogo vigente. El pedido está sujeto a aprobación de proveedores disponibles. Al pulsar «Enviar pedido» podrás elegir mensaje de texto, WhatsApp o descargar el PDF de la Orden de Material.</p>
+      <div class="carrito-acciones">
+        <button type="button" class="btn btn--secundario" id="carrito-vaciar" data-i18n="carrito.vaciar">Vaciar carrito</button>
+        <button type="button" class="btn btn--primario" id="carrito-enviar" data-i18n="carrito.enviar">Enviar pedido</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-fondo" id="pedido-fondo" hidden></div>
+  <section class="modal" id="pedido-modal" role="dialog" aria-modal="true" aria-labelledby="pedido-titulo" aria-describedby="pedido-descripcion" tabindex="-1" hidden>
+    <header class="modal-cabecera">
+      <h2 class="modal-titulo" id="pedido-titulo" data-i18n="modal.titulo">¿Cómo quieres enviar tu pedido?</h2>
+      <button type="button" class="modal-cerrar" id="pedido-cerrar" aria-label="Cerrar opciones de envío" data-i18n-aria-label="modal.cerrarAria">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="modal-cuerpo">
+      <p class="modal-descripcion" id="pedido-descripcion" data-i18n="modal.descripcion">Elige cómo quieres compartir tu pedido. El sitio no envía nada por sí solo: se abrirá tu app de mensajes, WhatsApp o se descargará el PDF.</p>
+      <p class="pedido-datos"><span data-i18n="modal.folio">Folio</span><strong id="pedido-folio"></strong><span data-i18n="modal.fecha">Fecha</span><strong id="pedido-fecha"></strong></p>
+      <p class="pedido-datos pedido-datos--total"><span data-i18n="modal.totalEtiqueta">Valor estimado no exacto</span><strong id="pedido-total"></strong></p>
+      <div class="modal-opciones">
+        <button type="button" class="opcion-envio opcion-envio--recomendada" id="opcion-sms">
+          <span class="opcion-icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 15V7A1.5 1.5 0 0 1 4 5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </span>
+          <span class="opcion-texto">
+            <span class="opcion-titulo"><span data-i18n="modal.smsTitulo">Mensaje de texto (SMS)</span> <span class="opcion-etiqueta" data-i18n="modal.recomendado">Recomendado</span></span>
+            <span class="opcion-desc" data-i18n="modal.smsDesc">Abre la app de mensajes de tu teléfono con el resumen del pedido listo para enviar.</span>
+            <span class="opcion-aviso" id="aviso-sms" hidden></span>
+          </span>
+        </button>
+        <button type="button" class="opcion-envio" id="opcion-whatsapp">
+          <span class="opcion-icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3.5a8.4 8.4 0 0 0-7.2 12.7L3.5 20.5l4.4-1.2A8.4 8.4 0 1 0 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.8 8.6c.2-.4.5-.4.8-.4h.4c.2 0 .4 0 .5.4l.7 1.7c.1.3 0 .5-.1.7l-.4.5c-.1.2-.2.3 0 .6a6 6 0 0 0 2.7 2.3c.3.1.5.1.7-.1l.6-.7c.2-.2.4-.2.7-.1l1.6.8c.3.1.4.3.4.5 0 .8-.6 1.7-1.3 2-.6.2-1.4.3-3.8-.7a9.6 9.6 0 0 1-3.8-3.6c-.6-1.1-.7-2-.7-2.4 0-.4.3-1.2.7-1.5z" fill="currentColor"/></svg>
+          </span>
+          <span class="opcion-texto">
+            <span class="opcion-titulo" data-i18n="modal.whatsappTitulo">WhatsApp</span>
+            <span class="opcion-desc" data-i18n="modal.whatsappDesc">Abre WhatsApp con el resumen del pedido listo para enviar al número del negocio.</span>
+            <span class="opcion-aviso" id="aviso-whatsapp" hidden></span>
+          </span>
+        </button>
+        <div class="opcion-pdf">
+          <div class="opcion-pdf-cabecera">
+            <span class="opcion-icono" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M7 3.5h6.5L18 8v12.5H7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.5 3.5V8H18M9.5 12.5h6M9.5 15.5h6M9.5 18.2h3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </span>
+            <span class="opcion-texto">
+              <span class="opcion-titulo" data-i18n="modal.pdfTitulo">Descargar PDF (Orden de Material)</span>
+              <span class="opcion-desc" data-i18n="modal.pdfDesc">Elige el idioma del documento y descárgalo en tu dispositivo.</span>
+            </span>
+          </div>
+          <div class="opcion-pdf-controles">
+            <label for="pdf-idioma" data-i18n="modal.idioma">Idioma</label>
+            <select class="opcion-select" id="pdf-idioma">
+              <option value="es" data-i18n="modal.idiomaEs">Español</option>
+              <option value="en" data-i18n="modal.idiomaEn">English</option>
+            </select>
+            <button type="button" class="btn btn--primario opcion-pdf-boton" id="opcion-pdf" data-i18n="modal.descargarPdf">Descargar PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="pie.catalogo">Lista de material · Catálogo de pisos LVP, zócalos, transiciones y accesorios.</p>
+      <p data-i18n="pie.carrito">Precios sujetos a cambio sin previo aviso. El carrito se guarda solo en este navegador.</p>
+    </div>
+  </footer>
+
+  <noscript>
+    <p class="aviso-noscript" data-i18n="noscript.carrito">El carrito necesita JavaScript activado para funcionar.</p>
+  </noscript>
+</body>
+</html>

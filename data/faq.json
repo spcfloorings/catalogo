@@ -1,0 +1,218 @@
+[
+  {
+    "id": 1,
+    "pregunta": "¿Cómo puedo enviar mi pedido?",
+    "respuesta": "Puedes enviarnos tu pedido de dos formas:\n1) Mensaje de texto (SMS): es la opción recomendada; se abre la app de mensajes de tu teléfono con el resumen del pedido listo para enviar.\n2) Descargar PDF: guarda tu orden de material en PDF para revisarla o compartirla.\nNo recibimos pedidos por correo electrónico.",
+    "categoria": "Pedidos y envíos"
+  },
+  {
+    "id": 8,
+    "pregunta": "¿Cómo funciona la entrega del material?",
+    "respuesta": "Al terminar el envío se toma foto del material entregado. Si el material se envía a un lugar donde usted no estará físicamente, debe dejar un encargado responsable que reciba y verifique el pedido.",
+    "categoria": "Pedidos y envíos"
+  },
+  {
+    "id": 3,
+    "pregunta": "¿Qué tipos de pisos manejan?",
+    "respuesta": "Manejamos tres tipos principales de piso: laminados, hardwood (madera) y LVP (vinílico de lujo), que es 100 % impermeable (waterproof). Todo a precio razonable. Para elegir según el área donde lo va a instalar, consulte el catálogo o llámenos al 240-756-8311.",
+    "categoria": "Pisos y materiales"
+  },
+  {
+    "id": 5,
+    "pregunta": "¿El piso LVP es impermeable?",
+    "respuesta": "Nuestro LVP (vinílico de lujo) es 100 % impermeable (waterproof), ideal para cocinas, baños y zonas húmedas. Manejamos también laminados y hardwood; todo a precio razonable.",
+    "categoria": "Pisos y materiales"
+  },
+  {
+    "id": 9,
+    "pregunta": "¿Cómo se determina la calidad de un piso LVP?",
+    "respuesta": "En LVP la calidad no se define por una etiqueta absoluta, sino por la capa de desgaste (wear layer, en mil) y el espesor total (en mm). Como referencia: alrededor de 6 mil suele ser una opción económica; 12 o 20 mil, una gama media; y 22, 28 o 30 mil ofrecen mayor protección. El espesor en mm también influye en la estabilidad y la sensación al caminar. Para una recomendación según el área y el tránsito, consulte el catálogo o llámenos al 240-756-8311.",
+    "categoria": "Pisos y materiales"
+  },
+  {
+    "id": 27,
+    "pregunta": "¿Venden hardwood (piso de madera)?",
+    "respuesta": "Trabajamos con laminados, hardwood y LVP, pero si un material no está en el catálogo no lo tenemos disponible en este momento. Puede revisar los artículos publicados del catálogo o llámenos al 240-756-8311 si necesita orientación sobre el tipo de piso.",
+    "categoria": "Pisos y materiales"
+  },
+  {
+    "id": 28,
+    "pregunta": "¿Si un producto no aparece en el catálogo lo tienen disponible?",
+    "respuesta": "Si un artículo no aparece en el catálogo, no lo tenemos disponible. Solo ofrecemos los materiales que están publicados aquí. Para revisar opciones, consulte el catálogo o llámenos al 240-756-8311.",
+    "categoria": "Pisos y materiales"
+  },
+  {
+    "id": 29,
+    "pregunta": "¿Qué es el underlayment (underlaminate)?",
+    "respuesta": "El underlayment (underlaminate) es una capa que se instala como barrera contra la humedad para proteger el piso, especialmente en sótanos o zonas donde puede haber humedad del subsuelo.",
+    "categoria": "Pisos y materiales"
+  },
+  {
+    "id": 30,
+    "pregunta": "¿Cuándo se recomienda instalar underlayment?",
+    "respuesta": "Se recomienda instalar underlayment como barrera contra la humedad cuando el piso va sobre concreto o en sótanos, para protegerlo y ayudar a su durabilidad. Para revisar si lo necesita según el área y el tipo de piso, consulte el catálogo o llámenos al 240-756-8311.",
+    "categoria": "Pisos y materiales"
+  },
+  {
+    "id": 31,
+    "pregunta": "¿Cuál es el mejor piso?",
+    "respuesta": "No hay un solo «mejor» para todos los casos, pero para mayor durabilidad y protección conviene mirar los pisos de 22 mil de wear layer en adelante (22, 28 o 30 mil) y, si está disponible, hardwood. En el catálogo solo aparecen los materiales que tenemos disponibles; para una recomendación según el área y el tránsito, llámenos al 240-756-8311.",
+    "categoria": "Pisos y materiales"
+  },
+  {
+    "id": 32,
+    "pregunta": "¿Tienen pisos de 22, 28 o 30 mil y hardwood?",
+    "respuesta": "Para mayor protección buscamos opciones desde 22 mil de wear layer en adelante y hardwood si está disponible en el catálogo. Si un material no aparece publicado, no lo tenemos disponible en este momento. Para opciones y una estimación según los sf del área, consulte el catálogo o llámenos al 240-756-8311.",
+    "categoria": "Pisos y materiales"
+  },
+  {
+    "id": 4,
+    "pregunta": "¿Qué molduras y accesorios tienen?",
+    "respuesta": "También tenemos molduras y accesorios para piso: T-Molding y transiciones, baseboard (zócalo), shoe molding (cuarto de caña) y underlayment (base para el piso). Todo a precio razonable. Para una cotización, consulte el catálogo o llámenos al 240-756-8311.",
+    "categoria": "Molduras y medidas"
+  },
+  {
+    "id": 15,
+    "pregunta": "¿Cuánto mide cada moldura o transición?",
+    "respuesta": "Normalmente cada transición o T-Molding de LVP rinde 8 pies de largo. Los baseboards (zócalos) y shoe molding suelen venir en piezas más largas; para estimar cuántas piezas necesita, consulte las demás preguntas frecuentes o llámenos al 240-756-8311.",
+    "categoria": "Molduras y medidas"
+  },
+  {
+    "id": 17,
+    "pregunta": "¿Cuánto mide un baseboard (zócalo)?",
+    "respuesta": "El baseboard (zócalo) mide normalmente 12 pies lineales por pieza.",
+    "categoria": "Molduras y medidas"
+  },
+  {
+    "id": 18,
+    "pregunta": "¿Cuánto mide un shoe molding (cuarto de caña)?",
+    "respuesta": "El shoe molding (cuarto de caña), al igual que el baseboard, mide normalmente 12 pies lineales por pieza.",
+    "categoria": "Molduras y medidas"
+  },
+  {
+    "id": 16,
+    "pregunta": "¿Cómo calculo cuántas molduras o transiciones necesito?",
+    "respuesta": "Para estimar molduras y transiciones: divida los pies lineales entre el largo de cada pieza y redondee hacia arriba. Como referencia, una transición de LVP normalmente rinde 8 pies de largo. Si necesita ayuda con el cálculo, llámenos al 240-756-8311.",
+    "categoria": "Cálculos e instalación"
+  },
+  {
+    "id": 19,
+    "pregunta": "¿Cuántos stair nose necesito para instalar escalones de LVP?",
+    "respuesta": "Para LVP, normalmente se necesita 1 pieza de 8 pies de stair nose (nariz de escalera) por cada 2 escalones. Para 5 escalones, serían 3 piezas (redondeando hacia arriba: 5 ÷ 2 = 2.5 → 3 piezas).",
+    "categoria": "Cálculos e instalación"
+  },
+  {
+    "id": 20,
+    "pregunta": "¿Cómo se calculan los stair nose por escalones?",
+    "respuesta": "La regla para stair nose de LVP es 1 pieza de 8 pies por cada 2 escalones. Divida el número de escalones entre 2 y redondee hacia arriba: por ejemplo, 5 escalones → 3 piezas, 10 escalones → 5 piezas. Para confirmar una cantidad, llámenos al 240-756-8311.",
+    "categoria": "Cálculos e instalación"
+  },
+  {
+    "id": 21,
+    "pregunta": "¿Cuánto shoe molding necesito según los pies cuadrados de piso?",
+    "respuesta": "Para estimar el shoe molding (cuarto de caña) se usa el factor de 0.35 por cada pie cuadrado (sf) de piso: multiplique los sf del área × 0.35 y obtenga los pies lineales de shoe molding necesarios. Por ejemplo, 100 sf × 0.35 = 35 pies lineales; luego divida entre 12 pies por pieza y redondee hacia arriba (3 piezas).",
+    "categoria": "Cálculos e instalación"
+  },
+  {
+    "id": 22,
+    "pregunta": "¿Cómo se calcula el shoe molding?",
+    "respuesta": "La regla es: pies lineales de shoe molding = sf de piso × 0.35. Como cada pieza de shoe molding mide 12 pies lineales, divida ese resultado entre 12 y redondee hacia arriba para saber cuántas piezas llevar. Si necesita apoyo con el cálculo, llámenos al 240-756-8311.",
+    "categoria": "Cálculos e instalación"
+  },
+  {
+    "id": 23,
+    "pregunta": "¿Cuánto me sale instalar un piso LVP económico?",
+    "respuesta": "La instalación depende de varios factores, así que esto es una idea y no un número exacto: para LVP económico se estima material a $1.75 por sf + mano de obra a $2.00 por sf, más el shoe molding. Si se necesitan molduras T-Molding o reducer, también se suman. Para una estimación según el área, consulte las demás preguntas frecuentes o llámenos al 240-756-8311.",
+    "categoria": "Cálculos e instalación"
+  },
+  {
+    "id": 24,
+    "pregunta": "¿Cómo se calcula la estimación de instalación?",
+    "respuesta": "La estimación orientativa para LVP económico es: (sf × $1.75) de material + (sf × $2.00) de labor + shoe molding (sf × 0.35 pies lineales, a razón de 12 pies por pieza) + T-Molding o reducer si el trabajo lo requiere. Es una referencia, no un precio exacto: el costo final depende del proveedor y de las condiciones del área.",
+    "categoria": "Cálculos e instalación"
+  },
+  {
+    "id": 25,
+    "pregunta": "¿Pueden instalar el material que compro?",
+    "respuesta": "Si desea obtener su material ya instalado, llámenos al 240-756-8311 para coordinarlo.",
+    "categoria": "Cálculos e instalación"
+  },
+  {
+    "id": 6,
+    "pregunta": "¿Dónde están ubicados?",
+    "respuesta": "Estamos en Rockville, Maryland (MD). No somos una tienda física: enviamos el material que necesita al lugar que nos indique.",
+    "categoria": "Pagos y ubicación"
+  },
+  {
+    "id": 7,
+    "pregunta": "¿Cómo se paga?",
+    "respuesta": "El pago se hace al recibir el pedido. No aceptamos tarjetas de crédito de personas que no conocemos, para evitar fraude. Tampoco le cobramos el envío por adelantado: usted paga el envío hasta recibir, verificar y conocer en persona a quien haga la entrega.",
+    "categoria": "Pagos y ubicación"
+  },
+  {
+    "id": 10,
+    "pregunta": "¿Qué métodos de pago aceptan?",
+    "respuesta": "Generalmente puedes pagar con tarjeta al proveedor del material. Al igual que en Amazon, acá trabajamos con varios proveedores y no sabemos de antemano cuál será el asignado, por lo que el método depende del proveedor. Usualmente puedes usar tarjeta de crédito, pagar en efectivo o Zelle. No aceptamos cheques, PayPal, crédito ni transferencias.",
+    "categoria": "Pagos y ubicación"
+  },
+  {
+    "id": 11,
+    "pregunta": "¿Cómo se llama la empresa o quién está detrás?",
+    "respuesta": "Esto no es una empresa: es una forma de ordenar material y logística. Detrás de esta tecnología está KORTEZ, un joven que se auxilia de la tecnología para ayudar a conectar personas y servicios. Normalmente pagarás el material a grandes distribuidoras, como Contractor Supply o Central Floor en Rockville, como ejemplos. Por seguridad y para evitar spam, no revelamos información de compañías ni de personas: no compartimos direcciones ni nombres personales.",
+    "categoria": "Empresa y contacto"
+  },
+  {
+    "id": 12,
+    "pregunta": "¿Puedo hablar con una persona o con Kortez?",
+    "respuesta": "En este sitio no es posible hablar directamente con un humano, con Kortez ni con Isrrael.",
+    "categoria": "Empresa y contacto"
+  },
+  {
+    "id": 13,
+    "pregunta": "¿Me puede dar un número de teléfono personal?",
+    "respuesta": "Por seguridad no comparto números de teléfono personales; para coordinar material o instalación llámanos al 240-756-8311 o usa el menú de contacto.",
+    "categoria": "Empresa y contacto"
+  },
+  {
+    "id": 35,
+    "pregunta": "¿Qué color de pared combina con un piso gris?",
+    "respuesta": "Con piso gris combinan muy bien los blancos cálidos, grises claros, beige y tonos arena; si quieres contraste, azul pizarra o verde salvia. Evita grises idénticos al piso para que no se pierda la veta.",
+    "categoria": "Combinación de colores"
+  },
+  {
+    "id": 36,
+    "pregunta": "¿Qué color de pared combina con un piso de roble natural?",
+    "respuesta": "Con roble natural o madera clara van de maravilla blanco hueso, crema, beige suave y verde oliva claro. Para un look más moderno, carbón o azul marino en una sola pared; la calidez de la madera equilibra los tonos fríos.",
+    "categoria": "Combinación de colores"
+  },
+  {
+    "id": 37,
+    "pregunta": "¿Qué color de pared combina con un piso nogal oscuro?",
+    "respuesta": "Con nogal oscuro conviene aclarar: blanco cálido, crema, arena o gris perla para dar luz y contraste. Si prefieres un ambiente acogedor, verde bosque o terracota en tonos suaves. Evita paredes muy oscuras en cuartos pequeños.",
+    "categoria": "Combinación de colores"
+  },
+  {
+    "id": 38,
+    "pregunta": "¿Qué piso combina con paredes blancas, grises o beige?",
+    "respuesta": "Con paredes blancas o claras tienes libertad: roble natural da calidez, gris concreto un estilo moderno y nogal oscuro aporta contraste elegante. Si la pared es beige, un LVP gris medio o roble natural equilibran muy bien.",
+    "categoria": "Combinación de colores"
+  },
+  {
+    "id": 39,
+    "pregunta": "¿Qué combinación de piso y pared conviene para cuartos pequeños o con poca luz?",
+    "respuesta": "En espacios pequeños o con poca luz, un piso claro (roble natural o gris claro) con paredes blanco cálido o crema refleja más luz y hace que el cuarto se sienta más amplio. Reserva los tonos oscuros para acentos o una sola pared.",
+    "categoria": "Combinación de colores"
+  },
+  {
+    "id": 33,
+    "pregunta": "¿Hacen algo más aparte de pisos?",
+    "respuesta": "¡Por supuesto! Podemos ayudarle con otros servicios de construcción además de pisos. Para más información, llámenos al 240-756-8311.",
+    "categoria": "Otros servicios"
+  },
+  {
+    "id": 34,
+    "pregunta": "¿Pueden ayudar con otros servicios de construcción?",
+    "respuesta": "Sí, podemos ayudarle con otros servicios de construcción. Para orientarle sobre el trabajo o material que necesita, llámenos al 240-756-8311.",
+    "categoria": "Otros servicios"
+  }
+]

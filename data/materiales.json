@@ -1,0 +1,97 @@
+[
+  {
+    "catalogo_id": "WATER-RESISTANT-LAMINATE",
+    "catalogo_nombre": "Water Resistant Laminate Flooring Espresso Canyon Oak 8 mm x 8 x 47 inch 21.26 sf/ctn",
+    "catalogo_precio": 0.9901,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "Pisos Laminados",
+    "catalogo_descripcion": "Water Resistant Laminate Flooring Espresso Canyon Oak 8 mm x 8 x 47 inch 21.26 sf/ctn from Tarkett (Laminate, 8 mm thick, 8 1/32 inches wide, installation: Click-Together Floating). sold by the box from Wood Floors Plus in Glen Burnie, MD. Rinde 21.26 sf por caja.",
+    "img": "img/WATER-RESISTANT-LAMINATE-1.webp",
+    "imagenes": [
+      "img/WATER-RESISTANT-LAMINATE-1.webp",
+      "img/WATER-RESISTANT-LAMINATE-2.webp",
+      "img/WATER-RESISTANT-LAMINATE-3.webp",
+      "img/WATER-RESISTANT-LAMINATE-4.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CLEARANCE-WATER",
+    "catalogo_nombre": "Clearance Water Resistant Laminate Flooring Metal Rusty Iron Ocean 8 mm x 12.95 inch 25.86 sf/ctn",
+    "catalogo_precio": 1.19,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "Pisos Laminados",
+    "catalogo_descripcion": "Clearance Water Resistant Laminate Flooring Metal Rusty Iron Ocean 8 mm x 12.95 inch 25.86 sf/ctn from Quickstyle (Laminate, 8 mm thick, 12.95 inches wide, installation: Click-Together Floating). sold by the box from Wood Floors Plus in Glen Burnie, MD. Rinde 25.86 sf por caja.",
+    "img": "img/CLEARANCE-WATER-1.webp",
+    "imagenes": [
+      "img/CLEARANCE-WATER-1.webp",
+      "img/CLEARANCE-WATER-2.webp",
+      "img/CLEARANCE-WATER-3.webp",
+      "img/CLEARANCE-WATER-4.webp",
+      "img/CLEARANCE-WATER-5.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0010",
+    "catalogo_nombre": "Bergen Hills 7 in x 48 inch",
+    "catalogo_precio": 1.95,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "Waterproof Flooring",
+    "catalogo_descripcion": "Rigid Core Vinyl Bergen Hills 7 in x 48 inch x 4.4 mm 26.15 sf/ctn from MSI (Vinyl (SPC), 4.4 mm thick, 7 inches wide, installation: Click-Together Floating). sold by the box from Wood Floors Plus in Glen Burnie, MD. - 4.4 mm 26.15 sf/ctn",
+    "img": "img/CAT-0010-2.webp",
+    "imagenes": [
+      "img/CAT-0010-1.webp",
+      "img/CAT-0010-2.webp",
+      "img/CAT-0010-3.webp",
+      "img/CAT-0010-4.webp"
+    ],
+    "video_url": "https://www.youtube.com/watch?v=oqDawZVeD2o"
+  },
+  {
+    "catalogo_id": "CAT-0011",
+    "catalogo_nombre": "Loton Hill 7 in x 48 inch",
+    "catalogo_precio": 1.95,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "Waterproof Flooring",
+    "catalogo_descripcion": "Rigid Core Vinyl Loton Hill 7 in x 48 inch x 4.4 mm rendimiento 26.15 sf/ctn from MSI (Vinyl (SPC), 4.4 mm thick, 7 inches wide, installation: Click-Together Floating). sold by the box from Wood Floors Plus in Glen Burnie, MD.",
+    "img": "img/CAT-0011-1.webp",
+    "imagenes": [
+      "img/CAT-0011-1.webp",
+      "img/CAT-0011-2.webp",
+      "img/CAT-0011-3.webp",
+      "img/CAT-0011-4.webp",
+      "img/CAT-0011-5.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0012",
+    "catalogo_nombre": "Solid Hardwood Oak Gunstock",
+    "catalogo_precio": 4.5,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "Solid Hardwood",
+    "catalogo_descripcion": "Special Solid Hardwood Oak Gunstock 3 inch x 3/4 24 sf/ctn CABIN GRADE from Mullican (Oak, Solid, 3/4 inch thick, 3 inches wide, installation: Nail or Staple). sold by the box from 3 inch x 3/4 24 sf/ctn CABIN GRADE 20sf por caja",
+    "img": "img/CAT-0012-1.webp",
+    "imagenes": [
+      "img/CAT-0012-1.webp",
+      "img/CAT-0012-2.webp",
+      "img/CAT-0012-3.webp",
+      "img/CAT-0012-4.webp"
+    ],
+    "video_url": "https://www.youtube.com/watch?v=6wARJ2GQXfg"
+  },
+  {
+    "catalogo_id": "CAT-0013",
+    "catalogo_nombre": "Dubeau Solid Hardwood Maple Natural 3/4 x 4 1/4 inch 17 sf/ctn",
+    "catalogo_precio": 4.99,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "Solid Hardwood",
+    "catalogo_descripcion": "Dubeau Solid Hardwood Maple Natural 3/4 x 4 1/4 inch 17 sf/ctn from Dubeau (Maple, Solid, 3/4 inch thick, 4 1/4 inches wide, installation: Nail or Staple). sold by the box from Wood Floors Plus in Glen Burnie, MD.",
+    "img": "img/CAT-0013-1.webp",
+    "imagenes": [
+      "img/CAT-0013-1.webp",
+      "img/CAT-0013-2.webp",
+      "img/CAT-0013-3.webp",
+      "img/CAT-0013-4.webp"
+    ],
+    "video_url": "https://www.youtube.com/watch?v=akSgph-8TjQ"
+  }
+]

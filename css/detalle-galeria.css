@@ -1,0 +1,152 @@
+/* ==========================================================================
+   Detalle del material: galería de imágenes y video de YouTube.
+   Estilo "Marfil & Pizarra", móvil primero. Se apoya en los tokens de
+   styles.css y aporta el acento pizarra solo en selección y foco.
+   ========================================================================== */
+
+:root {
+  --detalle-acento: #3a5a8c;
+  --detalle-acento-suave: #eef2f8;
+  --detalle-acento-linea: #c9d6e8;
+  --detalle-anillo: 0 0 0 3px rgba(58, 90, 140, 0.16);
+}
+
+/* ---------- Galería ---------- */
+.galeria-principal {
+  position: relative;
+  background: var(--superficie-2);
+}
+.galeria-imagen {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+.galeria-principal .detalle-sin-imagen {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 16px;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.galeria-miniaturas {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  overflow-x: auto;
+  border-top: 1px solid var(--borde);
+  background: var(--superficie-2);
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.galeria-mini {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-sm);
+  background: var(--fondo-alt);
+  color: var(--tinta-suave);
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.galeria-mini img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  pointer-events: none;
+}
+.galeria-mini:hover {
+  border-color: var(--detalle-acento-linea);
+}
+.galeria-mini:active {
+  transform: translateY(1px);
+}
+.galeria-mini[aria-pressed="true"] {
+  border-color: var(--detalle-acento);
+  box-shadow: var(--detalle-anillo);
+}
+.galeria-mini:focus-visible {
+  outline: 2px solid var(--detalle-acento);
+  outline-offset: 2px;
+}
+.galeria-mini--fallo,
+.galeria-mini:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: var(--borde);
+  box-shadow: none;
+  opacity: 0.8;
+}
+.galeria-mini-fallo {
+  padding: 4px;
+  color: var(--tinta-suave);
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* ---------- Video de YouTube ---------- */
+.detalle-video {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.detalle-video-titulo {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.detalle-video-marco {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  background: #000000;
+}
+.detalle-video-marco iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* ---------- Ajustes por ancho ---------- */
+@media (min-width: 480px) {
+  .galeria-mini {
+    width: 72px;
+    height: 72px;
+  }
+}
+@media (min-width: 760px) {
+  .galeria-miniaturas {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galeria-mini {
+    transition: none;
+  }
+}
