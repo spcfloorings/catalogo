@@ -6,7 +6,39 @@
   "use strict";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const tr = (clave, parametros) => (window.I18n ? window.I18n.t(clave, parametros) : clave);
+  const EVENTO = (window.Carrito && window.Carrito.EVENTO) || "carrito:cambio";
+  const CLAVE_CARRITO = (window.Carrito && window.Carrito.CLAVE_CARRITO) || "lm_carrito_v2";
+
+  const RESPALDO = {
+    "catalogo.agregar": "Agregar al carrito",
+    "catalogo.agregado": "Agregado",
+    "catalogo.noGuardado": "No se pudo guardar",
+    "catalogo.agregarAria": "Agregar {id} al carrito",
+    "catalogo.agregadoAviso": "{id} se agregó al carrito.",
+    "carrito.errorGuardar":
+      "No se pudo guardar el carrito en este navegador (almacenamiento lleno o bloqueado). El cambio solo dura esta sesión.",
+    "cabecera.verCarritoVacio": "Ver carrito, vacío",
+    "cabecera.verCarritoUno": "Ver carrito, 1 artículo",
+    "cabecera.verCarritoVarios": "Ver carrito, {n} artículos",
+  };
+
+  function tr(clave, parametros) {
+    try {
+      if (window.I18n && typeof window.I18n.t === "function") {
+        const valor = window.I18n.t(clave, parametros);
+        if (typeof valor === "string" && valor && valor !== clave) return valor;
+      }
+    } catch (error) {
+      /* sin i18n: respaldo local */
+    }
+    let texto = Object.prototype.hasOwnProperty.call(RESPALDO, clave) ? RESPALDO[clave] : clave;
+    if (parametros && typeof parametros === "object") {
+      for (const nombre of Object.keys(parametros)) {
+        texto = texto.split(`{${nombre}}`).join(String(parametros[nombre] ?? ""));
+      }
+    }
+    return texto;
+  }
 
   function crearIconoCarrito(tamano = 18) {
     const svg = document.createElementNS(SVG_NS, "svg");
@@ -88,26 +120,50 @@
     boton.append(etiqueta);
 
     let temporizador = null;
+    const restaurar = () => {
+      etiqueta.textContent = tr("catalogo.agregar");
+      boton.classList.remove("btn-agregar--agregado");
+    };
+
     boton.addEventListener("click", () => {
       if (!window.Carrito || !material || !clave) return;
-      window.Carrito.agregar(clave, 1);
+      try {
+        window.Carrito.agregar(clave, 1);
+      } catch (error) {
+        /* No se confirma como agregado: se muestra el error y se conserva el respaldo en memoria. */
+        etiqueta.textContent = tr("catalogo.noGuardado");
+        boton.title = tr("carrito.errorGuardar");
+        anunciar(tr("carrito.errorGuardar"));
+        if (temporizador) window.clearTimeout(temporizador);
+        temporizador = window.setTimeout(() => {
+          restaurar();
+          boton.title = "";
+          temporizador = null;
+        }, 2200);
+        return;
+      }
       etiqueta.textContent = tr("catalogo.agregado");
       boton.classList.add("btn-agregar--agregado");
       anunciar(tr("catalogo.agregadoAviso", { id: idMaterial }));
       if (temporizador) window.clearTimeout(temporizador);
       temporizador = window.setTimeout(() => {
-        etiqueta.textContent = tr("catalogo.agregar");
-        boton.classList.remove("btn-agregar--agregado");
+        restaurar();
         temporizador = null;
       }, 1600);
     });
     return boton;
   }
 
-  document.addEventListener("carrito:cambio", () => actualizarContadores(true));
+  document.addEventListener(EVENTO, () => actualizarContadores(true));
   document.addEventListener("idioma:cambio", () => actualizarContadores(false));
-  document.addEventListener("storage", (evento) => {
-    if (evento.key === "lm_carrito_v2") actualizarContadores(true);
+  /* El evento storage se emite en window; key === null significa almacenamiento limpiado. */
+  window.addEventListener("storage", (evento) => {
+    if (!evento) return;
+    if (evento.key !== null && evento.key !== CLAVE_CARRITO) return;
+    actualizarContadores(true);
+  });
+  window.addEventListener("pageshow", (evento) => {
+    if (evento && evento.persisted) actualizarContadores(false);
   });
 
   if (document.readyState === "loading") {

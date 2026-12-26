@@ -32,7 +32,7 @@
       fecha: "Fecha",
       total: "Total",
       totalEstimado: "Valor estimado no exacto",
-      nota: "Este pedido está sujeto a aprobación de proveedores disponibles. No se garantiza su disponibilidad a menos que ya haya consultado a personal autorizado de inventario.",
+      nota: "Todo está sujeto a existencias disponibles, precios actualizados y fechas de entrega confirmadas. Este pedido está sujeto a aprobación de proveedores disponibles; no se garantiza su disponibilidad a menos que ya haya consultado a personal autorizado de inventario.",
       pagina: (n, total) => `Página ${n} de ${total}`,
       archivo: (folio) => `Orden-de-Material-${folio}.pdf`,
     },
@@ -42,7 +42,7 @@
       fecha: "Date",
       total: "Total",
       totalEstimado: "Estimated value, not exact",
-      nota: "This order is subject to approval by available suppliers. Availability is not guaranteed unless you have already consulted authorized inventory personnel.",
+      nota: "Everything is subject to available stock, updated prices, and confirmed delivery dates. This order is subject to approval by available suppliers; availability is not guaranteed unless you have already consulted authorized inventory personnel.",
       pagina: (n, total) => `Page ${n} of ${total}`,
       archivo: (folio) => `Material-Order-${folio}.pdf`,
     },
@@ -86,6 +86,25 @@
     return salida;
   }
 
+  /* Anchos aproximados (em) de Helvetica para la estimación sin canvas. */
+  const ANCHOS_HELVETICA = {
+    " ": 0.278, ".": 0.278, ",": 0.278, ":": 0.278, ";": 0.278, "!": 0.333, "|": 0.259,
+    "i": 0.222, "l": 0.222, "j": 0.222, "I": 0.278, "f": 0.278, "t": 0.278, "r": 0.333,
+    "m": 0.833, "w": 0.722, "M": 0.833, "W": 0.944, "O": 0.778, "Q": 0.778, "G": 0.778,
+    "D": 0.722, "H": 0.722, "N": 0.722, "U": 0.722, "@": 1.0, "-": 0.333, "(": 0.333, ")": 0.333,
+  };
+
+  function anchoEm(caracter) {
+    if (Object.prototype.hasOwnProperty.call(ANCHOS_HELVETICA, caracter)) {
+      return ANCHOS_HELVETICA[caracter];
+    }
+    const codigo = caracter.codePointAt(0);
+    if (codigo >= 48 && codigo <= 57) return 0.556; // dígitos
+    if (codigo >= 65 && codigo <= 90) return 0.667; // mayúsculas
+    if (caracter === "…") return 1.0;
+    return 0.5;
+  }
+
   /* ===== Medición y ajuste de líneas ===== */
   let contextoMedida;
   function medirTexto(texto, negrita, tamano) {
@@ -107,7 +126,9 @@
         /* usa la estimación siguiente */
       }
     }
-    return String(texto).length * tamano * (negrita ? 0.56 : 0.52);
+    let em = 0;
+    for (const caracter of String(texto)) em += anchoEm(caracter);
+    return em * tamano * (negrita ? 1.06 : 1);
   }
 
   function envolver(texto, negrita, tamano, anchoMax) {
@@ -166,7 +187,7 @@
   function formatearMonto(valor, moneda) {
     const numero = Number(valor);
     if (!Number.isFinite(numero)) return "—";
-    const texto = numero.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const texto = numero.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
     return moneda === "USD" ? `$${texto}` : `${moneda} ${texto}`;
   }
 
@@ -299,7 +320,38 @@
       return Math.max(maxima, 10) + PAD_Y * 2;
     }
 
-    function dibujarFila(celdas, altura) {
+    /*
+     * Divide una fila demasiado alta en dos segmentos: el prefijo de líneas que
+     * cabe en `cupo` (alto de texto disponible) y el resto para la página siguiente.
+     * Devuelve null si no cabe ni una línea o si no habría progreso.
+     */
+    function partirCeldas(celdas, cupo) {
+      if (!(cupo > 0)) return null;
+      const prefijo = [];
+      const resto = [];
+      let lineasTomadas = 0;
+      let maxAlto = 0;
+      for (const lineas of celdas) {
+        let alto = 0;
+        let i = 0;
+        while (i < lineas.length) {
+          const h = lineas[i].tamano * INTERLINEA;
+          if (i === 0 && h > cupo) return null;
+          if (i > 0 && alto + h > cupo) break;
+          alto += h;
+          i += 1;
+        }
+        prefijo.push(lineas.slice(0, i));
+        resto.push(lineas.slice(i));
+        lineasTomadas += i;
+        if (alto > maxAlto) maxAlto = alto;
+      }
+      const quedan = resto.some((lineas) => lineas.length > 0);
+      if (!lineasTomadas || !quedan) return null;
+      return { prefijo, resto, alto: maxAlto + PAD_Y * 2 };
+    }
+
+    function dibujarFila(celdas, altura, cerrarFila = true) {
       const ySuperior = y;
       for (let i = 0; i < columnas.length; i++) {
         const col = columnas[i];
@@ -313,16 +365,43 @@
         }
       }
       y -= altura;
-      linea(MARGEN_X, y, ANCHO - MARGEN_X, y, 0.84, 0.5);
+      if (cerrarFila) linea(MARGEN_X, y, ANCHO - MARGEN_X, y, 0.84, 0.5);
     }
 
     nuevaPagina(true);
 
+    const LIMITE_INFERIOR = MARGEN_INF + 14;
+    const Y_TRAS_CABECERA_PAGINA = ALTO - 58 - 20;
     for (const item of items) {
-      const celdas = celdasDeItem(item);
-      const alto = alturaCeldas(celdas);
-      if (y - alto < MARGEN_INF + 14) nuevaPagina(false);
-      dibujarFila(celdas, alto);
+      let restantes = celdasDeItem(item);
+      let intentos = 0;
+      while (restantes) {
+        intentos += 1;
+        const alto = alturaCeldas(restantes);
+        if (y - alto >= LIMITE_INFERIOR) {
+          dibujarFila(restantes, alto, true);
+          restantes = null;
+          break;
+        }
+        /* La fila no cabe completa: se parte entre esta página y la siguiente. */
+        const cupo = y - LIMITE_INFERIOR - PAD_Y * 2;
+        const parte = partirCeldas(restantes, cupo);
+        if (parte) {
+          dibujarFila(parte.prefijo, parte.alto, false);
+          restantes = parte.resto;
+          nuevaPagina(false);
+          continue;
+        }
+        /* No cabe ni una línea: si la página ya tiene contenido, se abre otra. */
+        const enPaginaNueva = Math.abs(y - Y_TRAS_CABECERA_PAGINA) < 0.01;
+        if (!enPaginaNueva && intentos < 100) {
+          nuevaPagina(false);
+          continue;
+        }
+        /* Salvaguarda extrema: una sola línea más alta que la página. */
+        dibujarFila(restantes, alto, true);
+        restantes = null;
+      }
     }
 
     /* Cierre: total y nota obligatoria al pie */

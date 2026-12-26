@@ -103,10 +103,17 @@
     const primero = lista[0];
     const ultimo = lista[lista.length - 1];
     const activo = document.activeElement;
+    const dentro = Boolean(activo && panel.contains(activo));
+    if (!dentro) {
+      /* Si el foco quedó fuera del panel, Tab siempre envuelve dentro. */
+      evento.preventDefault();
+      (evento.shiftKey ? ultimo : primero).focus();
+      return;
+    }
     if (evento.shiftKey && (activo === primero || activo === panel)) {
       evento.preventDefault();
       ultimo.focus();
-    } else if (!evento.shiftKey && activo === ultimo) {
+    } else if (!evento.shiftKey && (activo === ultimo || activo === panel)) {
       evento.preventDefault();
       primero.focus();
     }

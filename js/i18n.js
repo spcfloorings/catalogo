@@ -94,8 +94,12 @@
       "catalogo.contador": "{visibles} de {total} materiales",
       "catalogo.vacio":
         "No se encontraron materiales. Prueba con otro ID, nombre, categoría, descripción, unidad o precio.",
+      "catalogo.cargando": "Cargando catálogo…",
       "catalogo.error":
         "No se pudo cargar el catálogo. Revisa tu conexión y recarga la página.",
+      "catalogo.reintentar": "Reintentar",
+      "catalogo.catalogoVacio": "El catálogo aún no tiene materiales disponibles.",
+      "catalogo.noGuardado": "No se pudo guardar",
       "catalogo.sinImagen": "Sin imagen",
       "catalogo.sinId": "Sin ID",
       "catalogo.sinNombre": "Material sin nombre",
@@ -120,6 +124,7 @@
 
       /* Detalle */
       "detalle.cargando": "Cargando material…",
+      "detalle.reintentar": "Reintentar",
       "detalle.precioNoDisponible": "Precio no disponible",
       "detalle.precioEtiqueta": "Precio por unidad",
       "detalle.volverCatalogo": "Volver al catálogo",
@@ -154,6 +159,12 @@
       "carrito.titulo": "Tu carrito",
       "carrito.resumenUno": "{n} artículo en el carrito",
       "carrito.resumenVarios": "{n} artículos en el carrito",
+      "carrito.cargandoCatalogo": "Cargando catálogo…",
+      "carrito.errorCatalogo":
+        "No se pudo cargar el catálogo para verificar precios y disponibilidad. Revisa tu conexión e inténtalo de nuevo.",
+      "carrito.reintentar": "Reintentar",
+      "carrito.errorGuardar":
+        "No se pudo guardar el carrito en este navegador (almacenamiento lleno o bloqueado). El cambio solo dura esta sesión.",
       "carrito.vacioAria": "Carrito vacío",
       "carrito.vacioTitulo": "Tu carrito está vacío",
       "carrito.vacioTexto":
@@ -162,7 +173,7 @@
       "carrito.listaAria": "Artículos del carrito",
       "carrito.totalEtiqueta": "Valor estimado no exacto",
       "carrito.nota":
-        "Los precios se toman del catálogo vigente. El pedido está sujeto a aprobación de proveedores disponibles. Al pulsar «Enviar pedido» podrás elegir mensaje de texto, WhatsApp o descargar el PDF de la Orden de Material.",
+        "Todo está sujeto a existencias disponibles, precios actualizados y fechas de entrega confirmadas. Este pedido está sujeto a aprobación de proveedores disponibles; no se garantiza su disponibilidad a menos que ya haya consultado a personal autorizado de inventario. Al pulsar «Enviar pedido» podrás elegir mensaje de texto, WhatsApp o descargar el PDF de la Orden de Material.",
       "carrito.vaciar": "Vaciar carrito",
       "carrito.enviar": "Enviar pedido",
       "carrito.sinId": "Sin ID",
@@ -204,9 +215,13 @@
         "Abre WhatsApp con el resumen del pedido listo para enviar al número del negocio.",
       "modal.whatsappNoDisponible":
         "No disponible: el número de WhatsApp aún no está configurado.",
+      "modal.whatsappSinVentana":
+        "No se pudo abrir WhatsApp en una ventana nueva; se abre en esta pestaña.",
       "modal.pdfTitulo": "Descargar PDF (Orden de Material)",
       "modal.pdfDesc":
         "Elige el idioma del documento y descárgalo en tu dispositivo.",
+      "modal.pdfNoDisponible":
+        "No disponible: no se pudo cargar el generador del PDF.",
       "modal.idioma": "Idioma",
       "modal.idiomaEs": "Español",
       "modal.idiomaEn": "English",
@@ -292,8 +307,12 @@
       "catalogo.contador": "{visibles} of {total} materials",
       "catalogo.vacio":
         "No materials found. Try another ID, name, category, description, unit or price.",
+      "catalogo.cargando": "Loading catalog…",
       "catalogo.error":
         "The catalog could not be loaded. Check your connection and reload the page.",
+      "catalogo.reintentar": "Retry",
+      "catalogo.catalogoVacio": "The catalog has no materials available yet.",
+      "catalogo.noGuardado": "Could not save",
       "catalogo.sinImagen": "No image",
       "catalogo.sinId": "No ID",
       "catalogo.sinNombre": "Unnamed material",
@@ -318,6 +337,7 @@
 
       /* Details */
       "detalle.cargando": "Loading material…",
+      "detalle.reintentar": "Retry",
       "detalle.precioNoDisponible": "Price not available",
       "detalle.precioEtiqueta": "Price per unit",
       "detalle.volverCatalogo": "Back to catalog",
@@ -352,6 +372,12 @@
       "carrito.titulo": "Your cart",
       "carrito.resumenUno": "{n} item in cart",
       "carrito.resumenVarios": "{n} items in cart",
+      "carrito.cargandoCatalogo": "Loading catalog…",
+      "carrito.errorCatalogo":
+        "The catalog could not be loaded to check prices and availability. Check your connection and try again.",
+      "carrito.reintentar": "Retry",
+      "carrito.errorGuardar":
+        "The cart could not be saved in this browser (storage full or blocked). This change only lasts for this session.",
       "carrito.vacioAria": "Empty cart",
       "carrito.vacioTitulo": "Your cart is empty",
       "carrito.vacioTexto":
@@ -360,7 +386,7 @@
       "carrito.listaAria": "Cart items",
       "carrito.totalEtiqueta": "Estimated value, not exact",
       "carrito.nota":
-        "Prices are taken from the current catalog. The order is subject to approval by available suppliers. When you press “Send order” you can choose text message, WhatsApp or download the Material Order PDF.",
+        "Everything is subject to available stock, updated prices, and confirmed delivery dates. This order is subject to approval by available suppliers; availability is not guaranteed unless you have already consulted authorized inventory personnel. When you press “Send order” you can choose text message, WhatsApp or download the Material Order PDF.",
       "carrito.vaciar": "Empty cart",
       "carrito.enviar": "Send order",
       "carrito.sinId": "No ID",
@@ -402,9 +428,13 @@
         "Opens WhatsApp with the order summary ready to send to the business number.",
       "modal.whatsappNoDisponible":
         "Unavailable: the WhatsApp number is not configured yet.",
+      "modal.whatsappSinVentana":
+        "WhatsApp could not be opened in a new window; opening it in this tab.",
       "modal.pdfTitulo": "Download PDF (Material Order)",
       "modal.pdfDesc":
         "Choose the document language and download it to your device.",
+      "modal.pdfNoDisponible":
+        "Unavailable: the PDF generator could not be loaded.",
       "modal.idioma": "Language",
       "modal.idiomaEs": "Spanish",
       "modal.idiomaEn": "English",

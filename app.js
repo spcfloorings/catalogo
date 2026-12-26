@@ -3,7 +3,46 @@
 
   /* ===== Configuración del catálogo ===== */
   const DATA_URL = "data/materiales.json";
-  const tr = (clave, parametros) => window.I18n.t(clave, parametros);
+  const TIEMPO_CARGA_MS = 11000;
+
+  /* Respaldo local de textos (español) si i18n.js no cargó o falla. */
+  const RESPALDO = {
+    "catalogo.sinImagen": "Sin imagen",
+    "catalogo.sinId": "Sin ID",
+    "catalogo.sinNombre": "Material sin nombre",
+    "catalogo.verDetalleAria": "ID {id}, {nombre}{categoria}. Ver detalle.",
+    "catalogo.imgAlt": "ID {id} — {nombre}",
+    "catalogo.idTexto": "ID: {id}",
+    "catalogo.contador": "{visibles} de {total} materiales",
+    "catalogo.vacio":
+      "No se encontraron materiales. Prueba con otro ID, nombre, categoría, descripción, unidad o precio.",
+    "catalogo.catalogoVacio": "El catálogo aún no tiene materiales disponibles.",
+    "catalogo.cargando": "Cargando catálogo…",
+    "catalogo.error": "No se pudo cargar el catálogo. Revisa tu conexión y recarga la página.",
+    "catalogo.reintentar": "Reintentar",
+  };
+
+  function interpolar(texto, parametros) {
+    if (!parametros || typeof parametros !== "object") return texto;
+    let salida = texto;
+    for (const nombre of Object.keys(parametros)) {
+      salida = salida.split(`{${nombre}}`).join(String(parametros[nombre] ?? ""));
+    }
+    return salida;
+  }
+
+  function tr(clave, parametros) {
+    try {
+      if (window.I18n && typeof window.I18n.t === "function") {
+        const valor = window.I18n.t(clave, parametros);
+        if (typeof valor === "string" && valor && valor !== clave) return valor;
+      }
+    } catch (error) {
+      /* sin i18n: se usa el respaldo local */
+    }
+    const base = Object.prototype.hasOwnProperty.call(RESPALDO, clave) ? RESPALDO[clave] : clave;
+    return interpolar(base, parametros);
+  }
 
   const normalizar = (texto) =>
     String(texto ?? "")
@@ -45,20 +84,51 @@
     return texto;
   }
 
-  /* ===== Estado ===== */
+  /* ===== Estado: cargando | ok | error ===== */
+  let estadoCarga = "cargando";
   let materiales = [];
   let el = null;
+  let controladorCarga = null;
+  let intentoCarga = 0;
 
-  function mostrarEstado(mensaje, esError = false) {
-    el.estado.textContent = mensaje;
+  function mostrarEstado(mensaje, esError = false, accion = null) {
+    el.estado.replaceChildren();
     el.estado.classList.toggle("estado--error", esError);
+    const texto = document.createElement("span");
+    texto.textContent = mensaje;
+    el.estado.append(texto);
+    if (accion && accion.texto && typeof accion.alClick === "function") {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "btn btn--secundario";
+      boton.textContent = accion.texto;
+      boton.style.marginTop = "10px";
+      boton.addEventListener("click", accion.alClick);
+      el.estado.append(boton);
+    }
     el.estado.hidden = false;
   }
 
   function ocultarEstado() {
     el.estado.hidden = true;
+    el.estado.replaceChildren();
     el.estado.textContent = "";
     el.estado.classList.remove("estado--error");
+  }
+
+  function mostrarCargando() {
+    el.grid.replaceChildren();
+    el.contador.textContent = "";
+    mostrarEstado(tr("catalogo.cargando"));
+  }
+
+  function mostrarErrorCarga() {
+    el.grid.replaceChildren();
+    el.contador.textContent = "";
+    mostrarEstado(tr("catalogo.error"), true, {
+      texto: tr("catalogo.reintentar"),
+      alClick: cargarCatalogo,
+    });
   }
 
   /* Ícono decorativo (sin texto ni precio): etiqueta de material en SVG inline. */
@@ -169,6 +239,13 @@
   }
 
   function aplicarFiltros() {
+    if (!el) return;
+    if (estadoCarga === "error") {
+      mostrarErrorCarga();
+      return;
+    }
+    if (estadoCarga !== "ok") return;
+
     const terminos = normalizar(el.buscar.value).split(/\s+/).filter(Boolean);
 
     const visibles = terminos.length
@@ -184,7 +261,10 @@
       total: materiales.length,
     });
 
-    if (visibles.length === 0) {
+    if (materiales.length === 0) {
+      /* Catálogo realmente vacío: no sugerir "prueba otro ID". */
+      mostrarEstado(tr("catalogo.catalogoVacio"));
+    } else if (visibles.length === 0) {
       mostrarEstado(tr("catalogo.vacio"));
     } else {
       ocultarEstado();
@@ -192,19 +272,54 @@
   }
 
   async function cargarCatalogo() {
+    if (!el) return;
+    const miIntento = ++intentoCarga;
+    if (controladorCarga) {
+      try {
+        controladorCarga.abort();
+      } catch (error) {
+        /* nada que abortar */
+      }
+    }
+    const controlador = typeof AbortController === "function" ? new AbortController() : null;
+    controladorCarga = controlador;
+    let temporizador = null;
+    if (controlador) {
+      temporizador = window.setTimeout(() => {
+        try {
+          controlador.abort();
+        } catch (error) {
+          /* ya abortado */
+        }
+      }, TIEMPO_CARGA_MS);
+    }
+
+    estadoCarga = "cargando";
+    materiales = [];
+    mostrarCargando();
+
     try {
-      const respuesta = await fetch(DATA_URL, { cache: "no-store" });
+      const respuesta = await fetch(DATA_URL, {
+        cache: "no-store",
+        signal: controlador ? controlador.signal : undefined,
+      });
       if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
       const datos = await respuesta.json();
+      if (miIntento !== intentoCarga) return;
       if (!Array.isArray(datos)) throw new Error("El catálogo debe ser una lista de materiales");
 
       materiales = datos.filter((item) => item && typeof item === "object");
+      estadoCarga = "ok";
       aplicarFiltros();
     } catch (error) {
+      if (miIntento !== intentoCarga) return;
       console.error("No se pudo cargar el catálogo:", error);
-      el.contador.textContent = "";
-      el.grid.replaceChildren();
-      mostrarEstado(tr("catalogo.error"), true);
+      estadoCarga = "error";
+      materiales = [];
+      mostrarErrorCarga();
+    } finally {
+      if (temporizador) window.clearTimeout(temporizador);
+      if (controladorCarga === controlador) controladorCarga = null;
     }
   }
 
@@ -222,14 +337,16 @@
       estado: document.getElementById("estado"),
       grid: document.getElementById("grid"),
     };
-    if (!el.grid) return;
+    if (!el.grid || !el.estado || !el.buscar || !el.buscador) return;
 
     el.buscar.addEventListener("input", aplicarFiltros);
     el.buscador.addEventListener("submit", buscarYcerrarTeclado);
 
     /* El idioma cambia los textos de interfaz; el contenido de producto se conserva. */
     document.addEventListener("idioma:cambio", () => {
-      if (materiales.length) aplicarFiltros();
+      if (estadoCarga === "ok") aplicarFiltros();
+      else if (estadoCarga === "error") mostrarErrorCarga();
+      else mostrarCargando();
     });
 
     cargarCatalogo();

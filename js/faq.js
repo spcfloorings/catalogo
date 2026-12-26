@@ -9,6 +9,8 @@
   "use strict";
 
   const DATA_URL = "data/faq.json";
+  const TIEMPO_CARGA_MS = 11000;
+  const CATEGORIA_OTROS = "Otros servicios";
 
   const CATEGORIAS = [
     { nombre: "Pedidos y envíos", clave: "faq.cat.pedidos" },
@@ -50,7 +52,7 @@
 
   function etiquetaCategoria(nombre) {
     const clave = CLAVE_CATEGORIA.get(nombre);
-    return clave ? tr(clave, nombre) : String(nombre || tr("faq.cat.otros", "Otros servicios"));
+    return clave ? tr(clave, nombre) : String(nombre || tr("faq.cat.otros", CATEGORIA_OTROS));
   }
 
   function normalizar(texto) {
@@ -66,6 +68,7 @@
   let entradas = [];
   let estadoCarga = "inicial"; // inicial | cargando | ok | error
   let promesaCarga = null;
+  let controladorCarga = null;
   let categoriaActiva = "*";
   let consulta = "";
   let ultimoFoco = null;
@@ -75,12 +78,15 @@
     if (!Array.isArray(datos)) return [];
     const salida = [];
     const vistos = new Set();
+    const vistosSeguros = new Set();
     for (const item of datos) {
       if (!item || typeof item !== "object") continue;
       const pregunta = typeof item.pregunta === "string" ? item.pregunta.trim() : "";
       const respuesta = typeof item.respuesta === "string" ? item.respuesta.trim() : "";
-      const categoria = typeof item.categoria === "string" ? item.categoria.trim() : "";
       if (!pregunta || !respuesta) continue;
+      /* Normaliza la categoría una sola vez: agrupar, contar, etiquetar y filtrar usan este valor. */
+      const categoriaCruda = typeof item.categoria === "string" ? item.categoria.trim() : "";
+      const categoria = categoriaCruda || CATEGORIA_OTROS;
       const baseId = item.id !== undefined && item.id !== null && String(item.id).trim()
         ? String(item.id).trim()
         : `item-${salida.length + 1}`;
@@ -91,9 +97,20 @@
         sufijo += 1;
       }
       vistos.add(id);
+      const baseSeguro = id.replace(/[^A-Za-z0-9_-]/g, "-") || "item";
+      let idSeguro = baseSeguro;
+      if (vistosSeguros.has(idSeguro)) {
+        /* Deduplica incluyendo el índice para evitar colisiones tipo "a b" vs "a-b". */
+        let indice = salida.length + 1;
+        do {
+          idSeguro = `${baseSeguro}-${indice}`;
+          indice += 1;
+        } while (vistosSeguros.has(idSeguro));
+      }
+      vistosSeguros.add(idSeguro);
       salida.push({
         id,
-        idSeguro: id.replace(/[^A-Za-z0-9_-]/g, "-"),
+        idSeguro,
         pregunta,
         respuesta,
         categoria,
@@ -105,31 +122,61 @@
 
   function cargar(forzar) {
     if (forzar) {
+      if (controladorCarga) {
+        try {
+          controladorCarga.abort();
+        } catch (error) {
+          /* ya abortado */
+        }
+        controladorCarga = null;
+      }
       promesaCarga = null;
       estadoCarga = "inicial";
     }
     if (promesaCarga) return promesaCarga;
     estadoCarga = "cargando";
     render();
-    promesaCarga = fetch(DATA_URL, { cache: "no-store" })
+    const controlador = typeof AbortController === "function" ? new AbortController() : null;
+    controladorCarga = controlador;
+    let temporizador = null;
+    if (controlador) {
+      temporizador = window.setTimeout(() => {
+        try {
+          controlador.abort();
+        } catch (error) {
+          /* ya abortado */
+        }
+      }, TIEMPO_CARGA_MS);
+    }
+    const actual = fetch(DATA_URL, {
+      cache: "no-store",
+      signal: controlador ? controlador.signal : undefined,
+    })
       .then((respuesta) => {
         if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
         return respuesta.json();
       })
       .then((datos) => {
+        if (controladorCarga !== controlador) return entradas;
         entradas = construirEntradas(datos);
         estadoCarga = "ok";
         render();
         return entradas;
       })
       .catch((error) => {
+        if (controladorCarga !== controlador) return entradas;
         console.warn("No se pudo cargar data/faq.json; se muestra el aviso de error.", error);
         entradas = [];
         estadoCarga = "error";
         promesaCarga = null;
         render();
         return [];
+      })
+      .finally(() => {
+        if (temporizador) window.clearTimeout(temporizador);
+        if (controladorCarga === controlador) controladorCarga = null;
       });
+    promesaCarga = actual;
     return promesaCarga;
   }
 
@@ -151,7 +198,7 @@
   function categoriasConConteo() {
     const conteos = new Map();
     for (const entrada of entradas) {
-      const nombre = entrada.categoria || "Otros servicios";
+      const nombre = entrada.categoria;
       conteos.set(nombre, (conteos.get(nombre) || 0) + 1);
     }
     const ordenadas = Array.from(conteos.keys()).sort((a, b) => {
@@ -160,6 +207,72 @@
       return ia - ib || a.localeCompare(b, "es");
     });
     return ordenadas.map((nombre) => ({ nombre, total: conteos.get(nombre) }));
+  }
+
+  /* ===== Foco ===== */
+  function enfocarCategoria(clave) {
+    const botonCat = Array.from(categoriasEl.querySelectorAll("[data-categoria]")).find(
+      (nodo) => nodo.getAttribute("data-categoria") === clave
+    );
+    if (botonCat) {
+      botonCat.focus();
+      return;
+    }
+    try {
+      panel.focus();
+    } catch (error) {
+      /* sin foco disponible */
+    }
+  }
+
+  function recordarFoco() {
+    const activo = document.activeElement;
+    if (!activo || !panel.contains(activo)) return null;
+    if (activo === panel) return { tipo: "panel" };
+    if (activo === input) return { tipo: "input" };
+    const categoria = activo.closest ? activo.closest("[data-categoria]") : null;
+    if (categoria) return { tipo: "categoria", clave: categoria.getAttribute("data-categoria") };
+    const botonPregunta = activo.closest ? activo.closest(".faq-pregunta") : null;
+    if (botonPregunta) {
+      const item = botonPregunta.closest(".faq-item");
+      if (item) return { tipo: "item", id: item.getAttribute("data-faq-id") };
+    }
+    if (activo.id) return { tipo: "id", id: activo.id };
+    return { tipo: "panel" };
+  }
+
+  function restaurarFoco(token) {
+    if (!token) return;
+    if (token.tipo === "categoria") {
+      enfocarCategoria(token.clave);
+      return;
+    }
+    if (token.tipo === "input") {
+      input.focus();
+      return;
+    }
+    if (token.tipo === "item") {
+      const item = Array.from(listaEl.querySelectorAll(".faq-item")).find(
+        (nodo) => nodo.getAttribute("data-faq-id") === token.id
+      );
+      const botonPregunta = item ? item.querySelector(".faq-pregunta") : null;
+      if (botonPregunta) {
+        botonPregunta.focus();
+        return;
+      }
+    }
+    if (token.tipo === "id") {
+      const nodo = document.getElementById(token.id);
+      if (nodo && panel.contains(nodo) && typeof nodo.focus === "function") {
+        nodo.focus();
+        return;
+      }
+    }
+    try {
+      panel.focus();
+    } catch (error) {
+      /* sin foco disponible */
+    }
   }
 
   /* ===== Render ===== */
@@ -200,6 +313,7 @@
       categoriaActiva = clave;
       renderCategorias();
       renderLista();
+      enfocarCategoria(clave);
     });
     return botonCat;
   }
@@ -324,7 +438,7 @@
 
     const grupos = new Map();
     for (const entrada of filtradas) {
-      const nombre = entrada.categoria || "Otros servicios";
+      const nombre = entrada.categoria;
       if (!grupos.has(nombre)) grupos.set(nombre, []);
       grupos.get(nombre).push(entrada);
     }
@@ -427,16 +541,25 @@
     const primero = lista[0];
     const ultimo = lista[lista.length - 1];
     const activo = document.activeElement;
+    const dentro = Boolean(activo && panel.contains(activo));
+    if (!dentro) {
+      /* Si el foco quedó fuera del panel, Tab siempre envuelve dentro. */
+      evento.preventDefault();
+      (evento.shiftKey ? ultimo : primero).focus();
+      return;
+    }
     if (evento.shiftKey && (activo === primero || activo === panel)) {
       evento.preventDefault();
       ultimo.focus();
-    } else if (!evento.shiftKey && activo === ultimo) {
+    } else if (!evento.shiftKey && (activo === ultimo || activo === panel)) {
       evento.preventDefault();
       primero.focus();
     }
   });
 
   document.addEventListener("idioma:cambio", () => {
+    const foco = recordarFoco();
     render();
+    restaurarFoco(foco);
   });
 })();

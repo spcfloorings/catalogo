@@ -3,15 +3,76 @@
 
   /* ===== Configuración ===== */
   const DATA_URL = "data/materiales.json";
-  const CONFIG_DEFECTO = { moneda: "USD", idioma: "es-US" };
+  const TIEMPO_CARGA_MS = 11000;
+  const CONFIG_DEFECTO = { moneda: "USD", idioma: "es-US", whatsapp: "", correo_contacto: "" };
   let configSitio = { ...CONFIG_DEFECTO };
-  const tr = (clave, parametros) => window.I18n.t(clave, parametros);
+
+  /* Respaldo local de textos (español) si i18n.js no cargó o falla. */
+  const RESPALDO = {
+    "titulo.detalle": "Lista de material — {nombre}",
+    "titulo.detalleSinId": "Lista de material — Material no encontrado",
+    "titulo.detalleError": "Lista de material — Error de carga",
+    "catalogo.sinId": "Sin ID",
+    "catalogo.idTexto": "ID: {id}",
+    "detalle.cargando": "Cargando material…",
+    "detalle.reintentar": "Reintentar",
+    "detalle.precioNoDisponible": "Precio no disponible",
+    "detalle.precioEtiqueta": "Precio por unidad",
+    "detalle.volverCatalogo": "Volver al catálogo",
+    "detalle.noEncontradoTitulo": "Material no encontrado",
+    "detalle.sinIdMensaje": "La dirección no incluye un ID. Elige un material desde el catálogo.",
+    "detalle.noExisteMensaje":
+      "No existe un material con el ID «{id}». Revisa el enlace o vuelve al catálogo.",
+    "detalle.errorTitulo": "No se pudo cargar el material",
+    "detalle.errorMensaje": "Revisa tu conexión y recarga la página para intentarlo de nuevo.",
+    "detalle.sinImagenDisponible": "Sin imagen disponible",
+    "detalle.imagenNoDisponible": "Imagen no disponible",
+    "detalle.imgAlt": "{etiqueta} — imagen {n} de {total}",
+    "detalle.miniaturasAria": "Miniaturas de {etiqueta}",
+    "detalle.verImagenAria": "Ver imagen {n} de {total}",
+    "detalle.imagenTitulo": "Imagen {n}",
+    "detalle.sinImagenMini": "Sin imagen",
+    "detalle.imagenNoDisponibleAria": "Imagen {n} no disponible",
+    "detalle.videoAria": "Video de {etiqueta}",
+    "detalle.videoTitulo": "Video",
+    "detalle.infoAria": "Información de {etiqueta}",
+    "detalle.consultarWhatsapp": "Consultar por WhatsApp",
+    "detalle.consultarCorreo": "Consultar por correo",
+    "detalle.consultaMensaje": "Hola, quiero información sobre el material con ID {id}.",
+    "detalle.consultaAsunto": "Consulta sobre el material con ID {id}",
+    "detalle.etiquetaMaterial": "Material",
+    "detalle.etiquetaId": "ID {id}",
+  };
+
+  function interpolar(texto, parametros) {
+    if (!parametros || typeof parametros !== "object") return texto;
+    let salida = texto;
+    for (const nombre of Object.keys(parametros)) {
+      salida = salida.split(`{${nombre}}`).join(String(parametros[nombre] ?? ""));
+    }
+    return salida;
+  }
+
+  function tr(clave, parametros) {
+    try {
+      if (window.I18n && typeof window.I18n.t === "function") {
+        const valor = window.I18n.t(clave, parametros);
+        if (typeof valor === "string" && valor && valor !== clave) return valor;
+      }
+    } catch (error) {
+      /* sin i18n: se usa el respaldo local */
+    }
+    const base = Object.prototype.hasOwnProperty.call(RESPALDO, clave) ? RESPALDO[clave] : clave;
+    return interpolar(base, parametros);
+  }
 
   /*
    * Botón de consulta (opcional):
    * - whatsapp: solo dígitos con lada de país. Ej.: "5215512345678".
    * - correo: dirección de correo. Ej.: "ventas@tudominio.com".
-   * Se usa WhatsApp si está configurado; si no, correo. Si ambos están vacíos, el botón no se muestra.
+   * La configuración del sitio (data/site-config.json) es la fuente normal:
+   * whatsapp primero y, si no es válido, correo_contacto. Estas constantes
+   * quedan solo como override manual si estuvieran definidas.
    */
   const CONSULTA = {
     whatsapp: "",
@@ -19,6 +80,9 @@
   };
 
   function formatearMonto(valor) {
+    if (typeof valor !== "number" && typeof valor !== "string") return "—";
+    if (typeof valor === "string" && !valor.trim()) return "—";
+    if (!Number.isFinite(Number(valor))) return "—";
     if (window.SitioConfig && typeof window.SitioConfig.formatearMonto === "function") {
       try {
         return window.SitioConfig.formatearMonto(valor, configSitio);
@@ -53,9 +117,10 @@
 
   function precioNumerico(material) {
     const crudo = material?.catalogo_precio;
-    if (crudo === null || crudo === undefined || crudo === "") return null;
+    if (typeof crudo !== "number" && typeof crudo !== "string") return null;
+    if (typeof crudo === "string" && !crudo.trim()) return null;
     const valor = Number(crudo);
-    return Number.isFinite(valor) ? valor : null;
+    return Number.isFinite(valor) && valor >= 0 ? valor : null;
   }
 
   /* Precio visible en la ficha: "$1.29 / SF" o "Precio no disponible". */
@@ -80,11 +145,17 @@
     return enlace;
   }
 
-  function crearAviso({ icono = "?", titulo, mensaje, esError = false }) {
+  function crearAviso({ icono = "?", titulo, mensaje, esError = false, textoAccion, alAccion }) {
     const caja = crear("div", `aviso${esError ? " aviso--error" : ""}`);
     caja.append(crear("span", "aviso-icono", icono));
     caja.append(crear("h1", "aviso-titulo", titulo));
     caja.append(crear("p", "aviso-texto", mensaje));
+    if (typeof alAccion === "function" && textoAccion) {
+      const reintentar = crear("button", "btn btn--secundario", textoAccion);
+      reintentar.type = "button";
+      reintentar.addEventListener("click", alAccion);
+      caja.append(reintentar);
+    }
     caja.append(crearBotonVolver());
     return caja;
   }
@@ -94,23 +165,46 @@
     contenedor.replaceChildren(crearAviso(opciones));
   }
 
+  /* WhatsApp válido como solo dígitos (10–15) listos para wa.me; "" si no sirve. */
+  function numeroWhatsappValido(valor) {
+    const Sitio = window.SitioConfig;
+    if (Sitio && typeof Sitio.whatsappEnlace === "function") return Sitio.whatsappEnlace(valor);
+    const digitos = textoLimpio(valor).replace(/\D+/g, "");
+    if (digitos.length === 10) return "1" + digitos;
+    if (digitos.length === 11 && digitos.startsWith("1")) return digitos;
+    return digitos.length >= 11 && digitos.length <= 15 ? digitos : "";
+  }
+
+  function correoValido(valor) {
+    const Sitio = window.SitioConfig;
+    if (Sitio && typeof Sitio.esCorreo === "function") return Sitio.esCorreo(valor);
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(textoLimpio(valor));
+  }
+
   function crearBotonConsulta(material) {
     const idTexto = idMaterial(material) || tr("catalogo.sinId");
     const mensaje = tr("detalle.consultaMensaje", { id: idTexto });
 
-    if (CONSULTA.whatsapp) {
-      const numero = CONSULTA.whatsapp.replace(/\D/g, "");
+    const whatsapp =
+      numeroWhatsappValido(CONSULTA.whatsapp) ||
+      numeroWhatsappValido(configSitio.whatsapp);
+    if (whatsapp) {
       const enlace = crear("a", "btn btn--consulta", tr("detalle.consultarWhatsapp"));
-      enlace.href = `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+      enlace.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensaje)}`;
       enlace.target = "_blank";
       enlace.rel = "noopener";
       return enlace;
     }
 
-    if (CONSULTA.correo) {
+    const correo = correoValido(CONSULTA.correo)
+      ? textoLimpio(CONSULTA.correo)
+      : correoValido(configSitio.correo_contacto)
+        ? textoLimpio(configSitio.correo_contacto)
+        : "";
+    if (correo) {
       const asunto = tr("detalle.consultaAsunto", { id: idTexto });
       const enlace = crear("a", "btn btn--consulta", tr("detalle.consultarCorreo"));
-      enlace.href = `mailto:${CONSULTA.correo}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(mensaje)}`;
+      enlace.href = `mailto:${correo}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(mensaje)}`;
       return enlace;
     }
 
@@ -128,6 +222,16 @@
   }
 
   /* ===== Galería de imágenes ===== */
+  /* Estado que sobrevive a los repintados (cambio de idioma): imagen activa y fallidas. */
+  let galeriaEstado = { activo: 0, fallidas: new Set() };
+
+  function primeraRuta(...valores) {
+    for (const valor of valores) {
+      const texto = textoLimpio(valor);
+      if (texto) return texto;
+    }
+    return "";
+  }
 
   /* Rutas visibles y ordenadas: `imagenes` (nuevo) y, si falta, `img` (miniatura). */
   function rutasImagenes(material) {
@@ -138,7 +242,8 @@
         ruta = valor.trim();
       } else if (valor && typeof valor === "object") {
         if (valor.mostrar === false || valor.mostrar === 0) return;
-        ruta = textoLimpio(valor.ruta ?? valor.url ?? valor.src ?? valor.archivo ?? valor.archivo_local);
+        /* Ignora cadenas vacías: `"" ?? valor.url` no debe ganar. */
+        ruta = primeraRuta(valor.ruta, valor.url, valor.src, valor.archivo, valor.archivo_local);
       }
       if (ruta && !rutas.includes(ruta)) rutas.push(ruta);
     };
@@ -156,65 +261,103 @@
       return media;
     }
 
+    const estado = galeriaEstado;
+    if (!(estado.fallidas instanceof Set)) estado.fallidas = new Set();
+    const total = rutas.length;
+    let activo = Number.isInteger(estado.activo) && estado.activo >= 0 && estado.activo < total
+      ? estado.activo
+      : 0;
+    estado.activo = activo;
+    const botones = [];
+
+    const etiquetaPrincipal = (indice) =>
+      total > 1 ? tr("detalle.imgAlt", { etiqueta, n: indice + 1, total }) : etiqueta;
+
+    function marcarBotonFallo(indice) {
+      const boton = botones[indice];
+      if (!boton) return;
+      boton.disabled = true;
+      boton.classList.add("galeria-mini--fallo");
+      boton.setAttribute("aria-label", tr("detalle.imagenNoDisponibleAria", { n: indice + 1 }));
+      const mini = boton.querySelector("img");
+      if (mini) mini.hidden = true;
+      const fallo = boton.querySelector(".galeria-mini-fallo");
+      if (fallo) fallo.hidden = false;
+    }
+
     const principal = crear("div", "galeria-principal");
     const imagen = document.createElement("img");
     imagen.className = "galeria-imagen";
-    imagen.src = rutas[0];
-    imagen.alt =
-      rutas.length > 1
-        ? tr("detalle.imgAlt", { etiqueta, n: 1, total: rutas.length })
-        : etiqueta;
+    imagen.alt = etiquetaPrincipal(activo);
     imagen.width = 800;
     imagen.height = 800;
     imagen.decoding = "async";
+    let rutaVisible = rutas[activo];
 
     const marcador = crear("span", "detalle-sin-imagen", tr("detalle.imagenNoDisponible"));
     marcador.hidden = true;
 
+    function mostrarImagen(indice) {
+      const ruta = rutas[indice];
+      rutaVisible = ruta;
+      imagen.alt = etiquetaPrincipal(indice);
+      if (estado.fallidas.has(ruta)) {
+        imagen.hidden = true;
+        marcador.hidden = false;
+        return;
+      }
+      marcador.hidden = true;
+      imagen.hidden = false;
+      imagen.src = ruta;
+    }
+
     imagen.addEventListener("error", () => {
+      if (rutaVisible) estado.fallidas.add(rutaVisible);
       imagen.hidden = true;
       marcador.hidden = false;
+      const indiceFallido = rutas.indexOf(rutaVisible);
+      if (indiceFallido >= 0) marcarBotonFallo(indiceFallido);
     });
     imagen.addEventListener("load", () => {
+      if (rutaVisible && estado.fallidas.has(rutaVisible)) return;
       marcador.hidden = true;
       imagen.hidden = false;
     });
 
+    if (estado.fallidas.has(rutas[activo])) {
+      imagen.hidden = true;
+      marcador.hidden = false;
+    } else {
+      imagen.src = rutas[activo];
+    }
+
     principal.append(imagen, marcador);
     media.append(principal);
 
-    if (rutas.length > 1) {
+    if (total > 1) {
       const tira = crear("div", "galeria-miniaturas");
       tira.setAttribute("role", "group");
       tira.setAttribute("aria-label", tr("detalle.miniaturasAria", { etiqueta }));
-      const botones = [];
-      let activo = 0;
 
       const seleccionar = (indice, enfocar = false) => {
         if (indice < 0 || indice >= botones.length) return;
         const boton = botones[indice];
-        if (boton.disabled) return;
+        if (!boton || boton.disabled) return;
         activo = indice;
+        estado.activo = indice;
         botones.forEach((b, i) => b.setAttribute("aria-pressed", i === activo ? "true" : "false"));
-        marcador.hidden = true;
-        imagen.hidden = false;
-        imagen.src = rutas[indice];
-        imagen.alt = tr("detalle.imgAlt", { etiqueta, n: indice + 1, total: rutas.length });
-        if (enfocar) boton.focus();
+        mostrarImagen(indice);
+        if (enfocar && boton) boton.focus();
       };
 
       rutas.forEach((ruta, indice) => {
         const boton = crear("button", "galeria-mini");
         boton.type = "button";
-        boton.setAttribute("aria-pressed", indice === 0 ? "true" : "false");
-        boton.setAttribute(
-          "aria-label",
-          tr("detalle.verImagenAria", { n: indice + 1, total: rutas.length })
-        );
+        boton.setAttribute("aria-pressed", indice === activo ? "true" : "false");
+        boton.setAttribute("aria-label", tr("detalle.verImagenAria", { n: indice + 1, total }));
         boton.title = tr("detalle.imagenTitulo", { n: indice + 1 });
 
         const mini = document.createElement("img");
-        mini.src = ruta;
         mini.alt = "";
         mini.width = 96;
         mini.height = 96;
@@ -223,24 +366,29 @@
 
         const fallo = crear("span", "galeria-mini-fallo", tr("detalle.sinImagenMini"));
         fallo.hidden = true;
-        mini.addEventListener("error", () => {
-          mini.hidden = true;
-          fallo.hidden = false;
-          boton.classList.add("galeria-mini--fallo");
-          boton.disabled = true;
-          boton.setAttribute(
-            "aria-label",
-            tr("detalle.imagenNoDisponibleAria", { n: indice + 1 })
-          );
-          if (indice === activo) {
-            imagen.hidden = true;
-            marcador.hidden = false;
-          }
-        });
 
         boton.append(mini, fallo);
         boton.addEventListener("click", () => seleccionar(indice));
         botones.push(boton);
+
+        if (estado.fallidas.has(ruta)) {
+          mini.hidden = true;
+          fallo.hidden = false;
+          boton.disabled = true;
+          boton.classList.add("galeria-mini--fallo");
+          boton.setAttribute("aria-label", tr("detalle.imagenNoDisponibleAria", { n: indice + 1 }));
+        } else {
+          mini.addEventListener("error", () => {
+            estado.fallidas.add(ruta);
+            marcarBotonFallo(indice);
+            if (indice === activo) {
+              imagen.hidden = true;
+              marcador.hidden = false;
+            }
+          });
+          mini.src = ruta;
+        }
+
         tira.append(boton);
       });
 
@@ -360,10 +508,58 @@
 
   /* Permite repintar el detalle (o el aviso) al cambiar de idioma. */
   let repintar = null;
+  let intentoInicio = 0;
+
+  function campoConfig(valor, defecto = "") {
+    if (typeof valor === "string") return valor.trim() || defecto;
+    if (typeof valor === "number" && Number.isFinite(valor)) return String(valor);
+    return defecto;
+  }
+
+  function normalizarConfigSitio(cargada) {
+    const d = cargada && typeof cargada === "object" && !Array.isArray(cargada) ? cargada : {};
+    return {
+      moneda: campoConfig(d.moneda, CONFIG_DEFECTO.moneda).toUpperCase(),
+      idioma: campoConfig(d.idioma, CONFIG_DEFECTO.idioma),
+      whatsapp: campoConfig(d.whatsapp),
+      correo_contacto: campoConfig(d.correo_contacto),
+    };
+  }
+
+  function mostrarCargando(contenedor) {
+    contenedor.className = "detalle";
+    contenedor.replaceChildren(crear("p", "cargando", tr("detalle.cargando")));
+  }
+
+  function pedirJson(url, ms) {
+    const controlador = typeof AbortController === "function" ? new AbortController() : null;
+    let temporizador = null;
+    if (controlador) {
+      temporizador = window.setTimeout(() => {
+        try {
+          controlador.abort();
+        } catch (error) {
+          /* ya abortado */
+        }
+      }, ms);
+    }
+    return fetch(url, {
+      cache: "no-store",
+      signal: controlador ? controlador.signal : undefined,
+    })
+      .then((respuesta) => {
+        if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+        return respuesta.json();
+      })
+      .finally(() => {
+        if (temporizador) window.clearTimeout(temporizador);
+      });
+  }
 
   async function iniciar() {
     const contenedor = document.getElementById("detalle");
     if (!contenedor) return;
+    const miIntento = ++intentoInicio;
 
     const parametros = new URLSearchParams(window.location.search);
     const idBuscado = (parametros.get("id") || parametros.get("sku") || "").trim();
@@ -383,45 +579,32 @@
       return;
     }
 
+    mostrarCargando(contenedor);
+    repintar = () => mostrarCargando(contenedor);
+
+    /* Lanza ambas cargas en paralelo; cada una con su propio timeout. */
+    const pedirMateriales = pedirJson(DATA_URL, TIEMPO_CARGA_MS).then(
+      (datos) => ({ ok: true, datos }),
+      (error) => ({ ok: false, error })
+    );
+
     try {
       if (window.SitioConfig && typeof window.SitioConfig.cargar === "function") {
         const cargada = await window.SitioConfig.cargar();
-        configSitio = {
-          ...CONFIG_DEFECTO,
-          ...(cargada && typeof cargada === "object" ? cargada : {}),
-        };
+        if (miIntento !== intentoInicio) return;
+        configSitio = normalizarConfigSitio(cargada);
+      } else {
+        configSitio = { ...CONFIG_DEFECTO };
       }
     } catch (error) {
+      if (miIntento !== intentoInicio) return;
       configSitio = { ...CONFIG_DEFECTO };
     }
 
-    try {
-      const respuesta = await fetch(DATA_URL, { cache: "no-store" });
-      if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
-      const datos = await respuesta.json();
-      if (!Array.isArray(datos)) throw new Error("El catálogo debe ser una lista de materiales");
+    const resultado = await pedirMateriales;
+    if (miIntento !== intentoInicio) return;
 
-      const buscado = idBuscado.toLowerCase();
-      const material = datos.find(
-        (item) => item && typeof item === "object" && idMaterial(item).toLowerCase() === buscado
-      );
-
-      if (!material) {
-        repintar = () => {
-          document.title = tr("titulo.detalleSinId");
-          mostrarAviso(contenedor, {
-            icono: "?",
-            titulo: tr("detalle.noEncontradoTitulo"),
-            mensaje: tr("detalle.noExisteMensaje", { id: idBuscado }),
-          });
-        };
-        repintar();
-        return;
-      }
-
-      repintar = () => renderizarDetalle(contenedor, material);
-      repintar();
-    } catch (error) {
+    const mostrarError = (error) => {
       console.error("No se pudo cargar el material:", error);
       repintar = () => {
         document.title = tr("titulo.detalleError");
@@ -430,10 +613,46 @@
           titulo: tr("detalle.errorTitulo"),
           mensaje: tr("detalle.errorMensaje"),
           esError: true,
+          textoAccion: tr("detalle.reintentar"),
+          alAccion: () => {
+            iniciar();
+          },
         });
       };
       repintar();
+    };
+
+    if (!resultado.ok) {
+      mostrarError(resultado.error);
+      return;
     }
+    const datos = resultado.datos;
+    if (!Array.isArray(datos)) {
+      mostrarError(new Error("El catálogo debe ser una lista de materiales"));
+      return;
+    }
+
+    const buscado = idBuscado.toLowerCase();
+    const material = datos.find(
+      (item) => item && typeof item === "object" && idMaterial(item).toLowerCase() === buscado
+    );
+
+    if (!material) {
+      repintar = () => {
+        document.title = tr("titulo.detalleSinId");
+        mostrarAviso(contenedor, {
+          icono: "?",
+          titulo: tr("detalle.noEncontradoTitulo"),
+          mensaje: tr("detalle.noExisteMensaje", { id: idBuscado }),
+        });
+      };
+      repintar();
+      return;
+    }
+
+    galeriaEstado = { activo: 0, fallidas: new Set() };
+    repintar = () => renderizarDetalle(contenedor, material);
+    repintar();
   }
 
   document.addEventListener("idioma:cambio", () => {

@@ -9,7 +9,16 @@
   "use strict";
 
   const porId = (id) => document.getElementById(id);
-  const tr = (clave, parametros) => window.I18n.t(clave, parametros);
+  const tr = (clave, parametros) => {
+    try {
+      if (window.I18n && typeof window.I18n.t === "function") {
+        return window.I18n.t(clave, parametros);
+      }
+    } catch (error) {
+      /* sin i18n: se muestra la clave como último recurso */
+    }
+    return clave;
+  };
   const lista = porId("carrito-lista");
   const vacio = porId("carrito-vacio");
   const pie = porId("carrito-pie");
@@ -30,6 +39,7 @@
   const avisoWhatsapp = porId("aviso-whatsapp");
   const selectIdioma = porId("pdf-idioma");
   const btnPdf = porId("opcion-pdf");
+  const avisoPdf = porId("aviso-pdf");
 
   if (!lista || !vacio || !pie || !modal || !fondo || !window.Carrito) return;
 
@@ -42,21 +52,65 @@
     moneda: "USD",
     idioma: "es-US",
   };
+  const CLAVE_CARRITO = window.Carrito.CLAVE_CARRITO || "lm_carrito_v2";
 
   let config = { ...CONFIG_DEFECTO };
   let materiales = [];
+  let estadoMateriales = "cargando"; // cargando | ok | error
+  let intentoCarga = 0;
   let focoPendiente = null;
   let ultimoFocoModal = null;
   let idPulso = null;
   let cerrandoModal = false;
   let temporizadorCierre = null;
 
+  function mismoId(a, b) {
+    return String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
+  }
+
+  function campoConfig(valor, defecto = "") {
+    if (typeof valor === "string") return valor.trim() || defecto;
+    if (typeof valor === "number" && Number.isFinite(valor)) return String(valor);
+    return defecto;
+  }
+
+  function normalizarConfig(cargada) {
+    const d = cargada && typeof cargada === "object" && !Array.isArray(cargada) ? cargada : {};
+    return {
+      nombre_negocio: campoConfig(d.nombre_negocio),
+      telefono_llamadas: campoConfig(d.telefono_llamadas),
+      telefono_sms: campoConfig(d.telefono_sms),
+      whatsapp: campoConfig(d.whatsapp),
+      correo_contacto: campoConfig(d.correo_contacto),
+      moneda: campoConfig(d.moneda, CONFIG_DEFECTO.moneda).toUpperCase(),
+      idioma: campoConfig(d.idioma, CONFIG_DEFECTO.idioma),
+    };
+  }
+
   function formatearMonto(valor) {
+    if (typeof valor !== "number" && typeof valor !== "string") return "—";
+    if (typeof valor === "string" && !valor.trim()) return "—";
+    if (!Number.isFinite(Number(valor))) return "—";
     if (window.SitioConfig && typeof window.SitioConfig.formatearMonto === "function") {
-      return window.SitioConfig.formatearMonto(valor, config);
+      try {
+        return window.SitioConfig.formatearMonto(valor, config, 4);
+      } catch (error) {
+        /* se usa el respaldo de abajo */
+      }
     }
     const numero = Number(valor);
-    return Number.isFinite(numero) ? `$${numero.toFixed(2)}` : "—";
+    if (!Number.isFinite(numero)) return "—";
+    const moneda = config.moneda || CONFIG_DEFECTO.moneda;
+    try {
+      return new Intl.NumberFormat(config.idioma || CONFIG_DEFECTO.idioma, {
+        style: "currency",
+        currency: moneda,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4,
+      }).format(numero);
+    } catch (error) {
+      return moneda === "USD" ? `$${numero.toFixed(2)}` : `${moneda} ${numero.toFixed(2)}`;
+    }
   }
 
   function idiomaActivo() {
@@ -67,13 +121,9 @@
     return { ...config, idioma: idiomaActivo() === "en" ? "en-US" : "es-US" };
   }
 
-  /* Número para el enlace del pedido por SMS: E.164 de EE. UU. (+1 si son 10 dígitos). */
-  function telefonoE164(valor) {
-    const digitos = String(valor ?? "").replace(/\D+/g, "");
-    if (!digitos) return "";
-    if (digitos.length === 10) return "+1" + digitos;
-    if (digitos.length === 11 && digitos.startsWith("1")) return "+" + digitos;
-    return (String(valor).trim().startsWith("+") ? "+" : "") + digitos;
+  /* iOS/iPadOS requiere "&body=" en el enlace sms:; Android y otros usan "?body=". */
+  function esDispositivoIOS() {
+    return typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(String(navigator.userAgent || ""));
   }
 
   function anunciar(mensaje) {
@@ -82,17 +132,37 @@
     }
   }
 
-  function mostrarEstado(mensaje, esError = false) {
+  function mostrarEstado(mensaje, esError = false, accion = null) {
     if (!estado) return;
+    estado.replaceChildren();
     if (!mensaje) {
       estado.hidden = true;
-      estado.textContent = "";
       estado.classList.remove("estado--error");
       return;
     }
-    estado.textContent = mensaje;
     estado.classList.toggle("estado--error", esError);
+    const texto = document.createElement("span");
+    texto.textContent = mensaje;
+    estado.append(texto);
+    if (accion && accion.texto && typeof accion.alClick === "function") {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "btn btn--secundario";
+      boton.textContent = accion.texto;
+      boton.style.marginTop = "10px";
+      boton.addEventListener("click", accion.alClick);
+      estado.append(boton);
+    }
     estado.hidden = false;
+  }
+
+  function manejarFalloGuardado(error) {
+    if (!error || error.name !== "ErrorPersistencia") {
+      console.error("No se pudo actualizar el carrito:", error);
+    }
+    const mensaje = tr("carrito.errorGuardar");
+    mostrarEstado(mensaje, true);
+    anunciar(mensaje);
   }
 
   /* ===== Construcción de una línea del carrito ===== */
@@ -233,8 +303,8 @@
       return;
     }
     if (pendiente.tipo === "input") {
-      const entrada = Array.from(lista.querySelectorAll("input.cantidad-input")).find(
-        (nodo) => nodo.closest("[data-id]")?.getAttribute("data-id") === pendiente.id
+      const entrada = Array.from(lista.querySelectorAll("input.cantidad-input")).find((nodo) =>
+        mismoId(nodo.closest("[data-id]")?.getAttribute("data-id"), pendiente.id)
       );
       if (entrada) {
         entrada.focus();
@@ -249,7 +319,7 @@
     if (pendiente.tipo === "boton") {
       const boton = Array.from(lista.querySelectorAll(`button[data-accion="${pendiente.accion}"]`)).find(
         (nodo) =>
-          !nodo.disabled && nodo.closest("[data-id]")?.getAttribute("data-id") === pendiente.id
+          !nodo.disabled && mismoId(nodo.closest("[data-id]")?.getAttribute("data-id"), pendiente.id)
       );
       if (boton) boton.focus();
       else if (!vacio.hidden) vacio.querySelector("a")?.focus();
@@ -262,13 +332,49 @@
     }
   }
 
+  function reintentarCarga() {
+    if (estadoMateriales === "cargando") return;
+    recargarTodo(true);
+  }
+
   function render() {
     const carrito = window.Carrito.leerCarrito();
-    const items = window.Carrito.resolver(carrito, materiales);
+    const articulos = window.Carrito.contarArticulos(carrito);
+
+    if (estadoMateriales === "cargando") {
+      lista.hidden = true;
+      vacio.hidden = true;
+      pie.hidden = true;
+      resumen.textContent = "";
+      totalEl.textContent = "";
+      if (btnEnviar) btnEnviar.disabled = true;
+      if (btnVaciar) btnVaciar.disabled = true;
+      mostrarEstado(tr("carrito.cargandoCatalogo"));
+      return;
+    }
+
+    if (estadoMateriales === "error" && carrito.length > 0) {
+      /* Un fallo de carga no marca los artículos como "ya no disponibles". */
+      lista.hidden = true;
+      vacio.hidden = true;
+      pie.hidden = true;
+      resumen.textContent = tr(articulos === 1 ? "carrito.resumenUno" : "carrito.resumenVarios", {
+        n: articulos,
+      });
+      totalEl.textContent = "";
+      if (btnEnviar) btnEnviar.disabled = true;
+      if (btnVaciar) btnVaciar.disabled = true;
+      mostrarEstado(tr("carrito.errorCatalogo"), true, {
+        texto: tr("carrito.reintentar"),
+        alClick: reintentarCarga,
+      });
+      return;
+    }
+
+    const items = estadoMateriales === "ok" ? window.Carrito.resolver(carrito, materiales) : [];
     const hayItems = items.length > 0;
     const disponibles = items.filter((item) => item.disponible);
     const total = window.Carrito.totalPedido(items);
-    const articulos = window.Carrito.contarArticulos(carrito);
     const pulsoId = idPulso;
     idPulso = null;
 
@@ -276,15 +382,15 @@
     vacio.hidden = hayItems;
     pie.hidden = !hayItems;
     lista.replaceChildren(
-      ...items.map((item) => crearLinea(item, pulsoId !== null && pulsoId === item.catalogo_id))
+      ...items.map((item) => crearLinea(item, pulsoId !== null && mismoId(pulsoId, item.catalogo_id)))
     );
 
     resumen.textContent = hayItems
       ? tr(articulos === 1 ? "carrito.resumenUno" : "carrito.resumenVarios", { n: articulos })
       : "";
     totalEl.textContent = formatearMonto(total);
-    btnEnviar.disabled = disponibles.length === 0;
-    btnVaciar.disabled = !hayItems;
+    if (btnEnviar) btnEnviar.disabled = disponibles.length === 0;
+    if (btnVaciar) btnVaciar.disabled = !hayItems;
 
     if (!hayItems) {
       mostrarEstado("");
@@ -296,6 +402,50 @@
     aplicarFocoPendiente();
   }
 
+  /* ===== Carga de configuración y catálogo ===== */
+  async function cargarConfig(forzar = false) {
+    let cargada = null;
+    if (window.SitioConfig && typeof window.SitioConfig.cargar === "function") {
+      try {
+        cargada = await window.SitioConfig.cargar(forzar);
+      } catch (error) {
+        cargada = null;
+      }
+    }
+    config = normalizarConfig(cargada);
+  }
+
+  async function recargarTodo(forzar = false) {
+    const miIntento = ++intentoCarga;
+    estadoMateriales = "cargando";
+    render();
+
+    const promesaConfig = cargarConfig(forzar);
+    const promesaMateriales = window.Carrito.cargarMateriales(forzar);
+    await promesaConfig;
+    let resultado = null;
+    try {
+      resultado = await promesaMateriales;
+    } catch (error) {
+      resultado = { ok: false, materiales: [], error };
+    }
+    if (miIntento !== intentoCarga) return;
+
+    if (resultado && resultado.ok) {
+      materiales = Array.isArray(resultado.materiales) ? resultado.materiales : [];
+      estadoMateriales = "ok";
+    } else {
+      materiales = [];
+      estadoMateriales = "error";
+    }
+    if (selectIdioma) selectIdioma.value = idiomaActivo();
+    render();
+    sincronizarModal();
+    if (window.CarritoUI && typeof window.CarritoUI.actualizarContadores === "function") {
+      window.CarritoUI.actualizarContadores(false);
+    }
+  }
+
   /* ===== Eventos de la lista ===== */
   function idDe(nodo) {
     const fila = nodo.closest("[data-id]");
@@ -303,7 +453,9 @@
   }
 
   function cantidadActual(id) {
-    const encontrado = window.Carrito.leerCarrito().find((item) => item.catalogo_id === id);
+    const encontrado = window.Carrito.leerCarrito().find((item) =>
+      mismoId(item.catalogo_id, id)
+    );
     return encontrado ? encontrado.cantidad : 0;
   }
 
@@ -317,16 +469,28 @@
     if (accion === "sumar") {
       focoPendiente = { tipo: "boton", accion: "sumar", id };
       idPulso = id;
-      window.Carrito.actualizarCantidad(id, actual + 1);
+      try {
+        window.Carrito.actualizarCantidad(id, actual + 1);
+      } catch (error) {
+        manejarFalloGuardado(error);
+      }
     } else if (accion === "restar") {
       if (actual <= 1) return;
       focoPendiente = { tipo: "boton", accion: "restar", id };
       idPulso = id;
-      window.Carrito.actualizarCantidad(id, actual - 1);
+      try {
+        window.Carrito.actualizarCantidad(id, actual - 1);
+      } catch (error) {
+        manejarFalloGuardado(error);
+      }
     } else if (accion === "eliminar") {
       focoPendiente = { tipo: "lista" };
-      window.Carrito.eliminar(id);
-      anunciar(tr("carrito.eliminadoAviso"));
+      try {
+        window.Carrito.eliminar(id);
+        anunciar(tr("carrito.eliminadoAviso"));
+      } catch (error) {
+        manejarFalloGuardado(error);
+      }
     }
   });
 
@@ -344,7 +508,11 @@
     const limitado = Math.min(numero, 9999);
     focoPendiente = { tipo: "input", id };
     idPulso = id;
-    window.Carrito.actualizarCantidad(id, limitado);
+    try {
+      window.Carrito.actualizarCantidad(id, limitado);
+    } catch (error) {
+      manejarFalloGuardado(error);
+    }
   });
 
   if (btnVaciar) {
@@ -356,8 +524,12 @@
         return;
       }
       focoPendiente = { tipo: "vacio" };
-      window.Carrito.vaciar();
-      anunciar(tr("carrito.vaciadoAviso"));
+      try {
+        window.Carrito.vaciar();
+        anunciar(tr("carrito.vaciadoAviso"));
+      } catch (error) {
+        manejarFalloGuardado(error);
+      }
     });
   }
 
@@ -380,6 +552,7 @@
   }
 
   function datosPedidoActual() {
+    if (estadoMateriales !== "ok") return null;
     const carrito = window.Carrito.leerCarrito();
     const items = window.Carrito.resolver(carrito, materiales).filter((item) => item.disponible);
     if (!items.length) return null;
@@ -395,17 +568,27 @@
 
     const smsOk = Boolean(Sitio && Sitio.esTelefono(config.telefono_sms));
     /* Abre la app de mensajes del teléfono con el resumen listo para enviar al número del negocio. */
-    const smsUrl = smsOk
-      ? `tel:${telefonoE164(config.telefono_sms)}?body=${encodeURIComponent(resumenTexto)}`
+    const smsUrl = smsOk && typeof Sitio.construirSmsUrl === "function"
+      ? Sitio.construirSmsUrl(config.telefono_sms, resumenTexto, esDispositivoIOS())
       : "";
-    prepararOpcion(btnSms, avisoSms, smsOk, smsUrl, tr("modal.smsNoDisponible"));
+    prepararOpcion(btnSms, avisoSms, smsOk && Boolean(smsUrl), smsUrl, tr("modal.smsNoDisponible"));
 
-    const whatsappDigitos = Sitio ? Sitio.soloDigitos(config.whatsapp) : "";
-    const whatsappOk = Boolean(Sitio && Sitio.esTelefono(config.whatsapp));
+    const whatsappDigitos =
+      Sitio && typeof Sitio.whatsappEnlace === "function" ? Sitio.whatsappEnlace(config.whatsapp) : "";
+    const whatsappOk = Boolean(whatsappDigitos);
     const whatsappUrl = whatsappOk
       ? `https://wa.me/${whatsappDigitos}?text=${encodeURIComponent(resumenTexto)}`
       : "";
     prepararOpcion(btnWhatsapp, avisoWhatsapp, whatsappOk, whatsappUrl, tr("modal.whatsappNoDisponible"));
+  }
+
+  function actualizarBotonPdf(items) {
+    const pdfOk = Boolean(window.PdfOrden) && Array.isArray(items) && items.length > 0;
+    if (btnPdf) btnPdf.disabled = !pdfOk;
+    if (avisoPdf) {
+      avisoPdf.textContent = pdfOk ? "" : tr("modal.pdfNoDisponible");
+      avisoPdf.hidden = pdfOk;
+    }
   }
 
   function abrirModal() {
@@ -427,8 +610,7 @@
     if (selectIdioma) selectIdioma.value = idiomaActivo();
 
     configurarOpcionesEnvio(items, pedido);
-
-    if (btnPdf) btnPdf.disabled = !window.PdfOrden || items.length === 0;
+    actualizarBotonPdf(items);
 
     ultimoFocoModal =
       document.activeElement && document.activeElement !== document.body
@@ -447,6 +629,26 @@
     } catch (error) {
       /* sin foco disponible */
     }
+  }
+
+  /* Refresca el modal abierto cuando el carrito cambia (misma pestaña u otra). */
+  function sincronizarModal() {
+    if (modal.hidden || cerrandoModal) return;
+    if (estadoMateriales !== "ok") {
+      cerrarModal(false);
+      return;
+    }
+    const datos = datosPedidoActual();
+    if (!datos) {
+      cerrarModal(false);
+      return;
+    }
+    const { items, pedido, total } = datos;
+    if (folioEl) folioEl.textContent = pedido.folio;
+    if (fechaEl) fechaEl.textContent = window.Carrito.formatearFecha(pedido.fecha, configResumen().idioma);
+    if (totalModalEl) totalModalEl.textContent = formatearMonto(total);
+    configurarOpcionesEnvio(items, pedido);
+    actualizarBotonPdf(items);
   }
 
   function cerrarModal(devolverFoco = true) {
@@ -497,10 +699,16 @@
     const primero = listaFoco[0];
     const ultimo = listaFoco[listaFoco.length - 1];
     const activo = document.activeElement;
+    const dentro = Boolean(activo && modal.contains(activo));
+    if (!dentro) {
+      evento.preventDefault();
+      (evento.shiftKey ? ultimo : primero).focus();
+      return;
+    }
     if (evento.shiftKey && (activo === primero || activo === modal)) {
       evento.preventDefault();
       ultimo.focus();
-    } else if (!evento.shiftKey && activo === ultimo) {
+    } else if (!evento.shiftKey && (activo === ultimo || activo === modal)) {
       evento.preventDefault();
       primero.focus();
     }
@@ -516,13 +724,36 @@
   if (btnWhatsapp) {
     btnWhatsapp.addEventListener("click", () => {
       if (btnWhatsapp.disabled || !btnWhatsapp.dataset.url) return;
-      window.open(btnWhatsapp.dataset.url, "_blank", "noopener");
+      const url = btnWhatsapp.dataset.url;
+      let ventana = null;
+      try {
+        ventana = window.open(url, "_blank");
+        if (ventana) {
+          try {
+            ventana.opener = null;
+          } catch (error) {
+            /* sin acceso a opener */
+          }
+        }
+      } catch (error) {
+        ventana = null;
+      }
+      if (!ventana) {
+        /* Ventana bloqueada: se usa la misma pestaña como respaldo. */
+        anunciar(tr("modal.whatsappSinVentana"));
+        window.location.href = url;
+      }
     });
   }
 
   if (btnPdf) {
     btnPdf.addEventListener("click", () => {
-      if (btnPdf.disabled || !window.PdfOrden) return;
+      if (btnPdf.disabled) return;
+      if (!window.PdfOrden) {
+        actualizarBotonPdf([]);
+        anunciar(tr("modal.pdfNoDisponible"));
+        return;
+      }
       const datos = datosPedidoActual();
       if (!datos) return;
       const idioma = selectIdioma && selectIdioma.value === "en" ? "en" : "es";
@@ -550,29 +781,23 @@
   /* ===== Arranque ===== */
   document.addEventListener("carrito:cambio", () => {
     render();
+    sincronizarModal();
   });
   window.addEventListener("storage", (evento) => {
-    if (evento.key === "lm_carrito_v2") render();
+    if (!evento) return;
+    if (evento.key !== null && evento.key !== CLAVE_CARRITO) return;
+    render();
+    sincronizarModal();
   });
   document.addEventListener("idioma:cambio", () => {
     if (selectIdioma) selectIdioma.value = idiomaActivo();
     render();
-    if (!modal.hidden) {
-      const datos = datosPedidoActual();
-      if (datos) {
-        if (fechaEl) fechaEl.textContent = window.Carrito.formatearFecha(datos.pedido.fecha, configResumen().idioma);
-        configurarOpcionesEnvio(datos.items, datos.pedido);
-      }
-    }
+    sincronizarModal();
+  });
+  window.addEventListener("pageshow", (evento) => {
+    if (!evento || !evento.persisted) return;
+    recargarTodo(true);
   });
 
-  (async () => {
-    if (window.SitioConfig) {
-      config = await window.SitioConfig.cargar();
-    }
-    materiales = await window.Carrito.cargarMateriales();
-    if (selectIdioma) selectIdioma.value = idiomaActivo();
-    render();
-    if (window.CarritoUI) window.CarritoUI.actualizarContadores();
-  })();
+  recargarTodo(false);
 })();

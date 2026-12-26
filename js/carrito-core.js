@@ -13,9 +13,21 @@
   const URL_MATERIALES = "data/materiales.json";
   const EVENTO = "carrito:cambio";
   const MAX_CANTIDAD = 9999;
+  const TIEMPO_CARGA_MS = 11000;
+  const MAX_DESCRIPCION_RESUMEN = 90;
+  const MAX_CARACTERES_RESUMEN = 1600;
   const DEFECTOS_CONFIG = { moneda: "USD", idioma: "es-US", nombre_negocio: "" };
 
   let promesaMateriales = null;
+  let controladorMateriales = null;
+  let intentoMateriales = 0;
+  let catalogoPorId = new Map();
+
+  /* Respaldo en memoria si localStorage falla (lleno o bloqueado). */
+  let memoriaCarrito = [];
+  let usarMemoriaCarrito = false;
+  let pedidoMemoria = null;
+  let ignorarPedidoGuardado = false;
 
   /* ===== localStorage tolerante ===== */
   function leerJson(clave, defecto) {
@@ -39,6 +51,15 @@
     }
   }
 
+  function borrarJson(clave) {
+    try {
+      window.localStorage.removeItem(clave);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
   function normalizarCantidad(valor) {
     const numero = Math.floor(Number(valor));
     if (!Number.isFinite(numero) || numero < 1) return 1;
@@ -51,10 +72,42 @@
     return "";
   }
 
+  /* Precio válido: finito, numérico y no negativo. null si no sirve. */
   function numeroPrecio(valor) {
-    if (valor === null || valor === undefined || valor === "") return null;
+    if (typeof valor !== "number" && typeof valor !== "string") return null;
+    if (typeof valor === "string" && !valor.trim()) return null;
     const numero = Number(valor);
-    return Number.isFinite(numero) ? numero : null;
+    return Number.isFinite(numero) && numero >= 0 ? numero : null;
+  }
+
+  /* ===== Enteros decimales (sin errores binarios de medios céntimos) ===== */
+  function escalarDecimal(valor, decimales) {
+    const numero = Number(valor);
+    if (!Number.isFinite(numero) || numero < 0) return null;
+    let texto = String(numero);
+    if (/e/i.test(texto)) texto = numero.toFixed(Math.min(decimales + 4, 20));
+    const [entera, decimal = ""] = texto.split(".");
+    const relleno = (decimal + "0".repeat(decimales + 1)).slice(0, decimales + 1);
+    const base = 10 ** decimales;
+    let escalado = Number(entera) * base + Number(relleno.slice(0, decimales) || "0");
+    if (Number(relleno[decimales] || "0") >= 5) escalado += 1;
+    return escalado;
+  }
+
+  /* Diezmilésimas de la moneda (hasta 4 decimales en el precio unitario). */
+  function escalarPrecio4(precio) {
+    return escalarDecimal(precio, 4);
+  }
+
+  /* Centavos enteros a partir de un monto (redondeo half-up). */
+  function centavosDe(valor) {
+    return escalarDecimal(valor, 2);
+  }
+
+  /* Total de línea en centavos: (precio en 1/10000) × cantidad → centavos. */
+  function totalLineaCentavos(unidades4, cantidad) {
+    const producto = unidades4 * cantidad;
+    return Math.floor((producto + 50) / 100);
   }
 
   function normalizarCarrito(datos) {
@@ -62,23 +115,64 @@
     const porId = new Map();
     for (const item of datos) {
       if (!item || typeof item !== "object") continue;
-      const id = textoMaterial(item.catalogo_id) || textoMaterial(item.id);
-      if (!id) continue;
+      const crudo = textoMaterial(item.catalogo_id) || textoMaterial(item.id);
+      if (!crudo) continue;
+      const id = canonizarId(crudo);
+      const clave = id.toLowerCase();
       const cantidad = normalizarCantidad(item.cantidad);
-      const previo = porId.get(id);
+      const previo = porId.get(clave);
       if (previo) previo.cantidad = Math.min(previo.cantidad + cantidad, MAX_CANTIDAD);
-      else porId.set(id, { catalogo_id: id, cantidad });
+      else porId.set(clave, { catalogo_id: id, cantidad });
     }
     return Array.from(porId.values());
   }
 
-  function leerCarrito() {
-    return normalizarCarrito(leerJson(CLAVE_CARRITO, []));
+  function registrarCatalogo(materiales) {
+    const mapa = new Map();
+    for (const material of Array.isArray(materiales) ? materiales : []) {
+      const id = textoMaterial(material && material.catalogo_id);
+      if (id) mapa.set(id.toLowerCase(), material);
+    }
+    catalogoPorId = mapa;
   }
 
-  function emitir() {
+  /* Devuelve el ID canónico del catálogo si se conoce; si no, el ID limpio. */
+  function canonizarId(valor) {
+    const texto = textoMaterial(valor);
+    if (!texto) return "";
+    const material = catalogoPorId.get(texto.toLowerCase());
+    if (material) return textoMaterial(material.catalogo_id) || texto;
+    return texto;
+  }
+
+  function leerCarrito() {
+    if (usarMemoriaCarrito) return normalizarCarrito(memoriaCarrito);
     try {
-      document.dispatchEvent(new CustomEvent(EVENTO, { detail: { carrito: leerCarrito() } }));
+      const crudo = window.localStorage.getItem(CLAVE_CARRITO);
+      if (!crudo) {
+        memoriaCarrito = [];
+        /* Carrito vacío (p. ej. vaciado en otra pestaña): invalida el pedido recordado. */
+        pedidoMemoria = null;
+        ignorarPedidoGuardado = true;
+        return [];
+      }
+      const normalizado = normalizarCarrito(JSON.parse(crudo));
+      memoriaCarrito = normalizado;
+      if (!normalizado.length) {
+        pedidoMemoria = null;
+        ignorarPedidoGuardado = true;
+      }
+      return normalizado;
+    } catch (error) {
+      return normalizarCarrito(memoriaCarrito);
+    }
+  }
+
+  function emitir(persistido = true) {
+    try {
+      document.dispatchEvent(
+        new CustomEvent(EVENTO, { detail: { carrito: leerCarrito(), persistido } })
+      );
     } catch (error) {
       /* sin CustomEvent disponible */
     }
@@ -86,35 +180,60 @@
 
   function guardarCarrito(carrito) {
     const limpio = normalizarCarrito(carrito);
-    escribirJson(CLAVE_CARRITO, limpio);
-    emitir();
+    memoriaCarrito = limpio;
+    const persistido = escribirJson(CLAVE_CARRITO, limpio);
+    usarMemoriaCarrito = !persistido;
+    if (!limpio.length) {
+      /* Al vaciar: invalida el pedido guardado para no reutilizar folio. */
+      pedidoMemoria = null;
+      ignorarPedidoGuardado = true;
+      borrarJson(CLAVE_PEDIDO);
+    }
+    emitir(persistido);
+    if (!persistido) {
+      const error = new Error("No se pudo guardar el carrito en este navegador.");
+      error.name = "ErrorPersistencia";
+      error.codigo = "sin_persistencia";
+      throw error;
+    }
     return limpio;
   }
 
   /* ===== Operaciones ===== */
   function agregar(catalogoId, cantidad) {
-    const clave = textoMaterial(catalogoId);
-    if (!clave) return leerCarrito();
+    const crudo = textoMaterial(catalogoId);
+    if (!crudo) return leerCarrito();
+    const clave = canonizarId(crudo);
+    const objetivo = clave.toLowerCase();
     const sumar = normalizarCantidad(cantidad ?? 1);
     const carrito = leerCarrito();
-    const existente = carrito.find((item) => item.catalogo_id === clave);
-    if (existente) existente.cantidad = Math.min(existente.cantidad + sumar, MAX_CANTIDAD);
-    else carrito.push({ catalogo_id: clave, cantidad: sumar });
+    const existente = carrito.find((item) => item.catalogo_id.toLowerCase() === objetivo);
+    if (existente) {
+      existente.cantidad = Math.min(existente.cantidad + sumar, MAX_CANTIDAD);
+    } else {
+      carrito.push({ catalogo_id: clave, cantidad: sumar });
+    }
     return guardarCarrito(carrito);
   }
 
   function actualizarCantidad(catalogoId, cantidad) {
-    const clave = textoMaterial(catalogoId);
+    const crudo = textoMaterial(catalogoId);
+    if (!crudo) return leerCarrito();
+    const objetivo = canonizarId(crudo).toLowerCase();
     const carrito = leerCarrito();
-    const item = carrito.find((linea) => linea.catalogo_id === clave);
+    const item = carrito.find((linea) => linea.catalogo_id.toLowerCase() === objetivo);
     if (!item) return carrito;
     item.cantidad = normalizarCantidad(cantidad);
     return guardarCarrito(carrito);
   }
 
   function eliminar(catalogoId) {
-    const clave = textoMaterial(catalogoId);
-    return guardarCarrito(leerCarrito().filter((linea) => linea.catalogo_id !== clave));
+    const crudo = textoMaterial(catalogoId);
+    if (!crudo) return leerCarrito();
+    const objetivo = canonizarId(crudo).toLowerCase();
+    return guardarCarrito(
+      leerCarrito().filter((linea) => linea.catalogo_id.toLowerCase() !== objetivo)
+    );
   }
 
   function vaciar() {
@@ -136,21 +255,55 @@
   }
 
   /* ===== Catálogo vigente ===== */
-  async function cargarMateriales() {
-    if (!promesaMateriales) {
-      promesaMateriales = fetch(URL_MATERIALES, { cache: "no-store" })
-        .then((respuesta) => {
-          if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
-          return respuesta.json();
-        })
-        .then((datos) => (Array.isArray(datos) ? datos.filter((m) => m && typeof m === "object") : []))
-        .catch((error) => {
-          console.warn("No se pudo cargar el catálogo para el carrito:", error);
-          promesaMateriales = null;
-          return [];
-        });
+  function cargarMateriales(forzar = false) {
+    if (!forzar && promesaMateriales) return promesaMateriales;
+    if (forzar && controladorMateriales) {
+      try {
+        controladorMateriales.abort();
+      } catch (error) {
+        /* ya abortado */
+      }
+      controladorMateriales = null;
     }
-    return promesaMateriales;
+    const miIntento = ++intentoMateriales;
+    const controlador = typeof AbortController === "function" ? new AbortController() : null;
+    controladorMateriales = controlador;
+    let temporizador = null;
+    if (controlador) {
+      temporizador = setTimeout(() => {
+        try {
+          controlador.abort();
+        } catch (error) {
+          /* ya abortado */
+        }
+      }, TIEMPO_CARGA_MS);
+    }
+    const promesa = (async () => {
+      try {
+        const respuesta = await fetch(URL_MATERIALES, {
+          cache: "no-store",
+          signal: controlador ? controlador.signal : undefined,
+        });
+        if (!respuesta.ok) throw new Error("HTTP " + respuesta.status);
+        const datos = await respuesta.json();
+        if (!Array.isArray(datos)) throw new Error("El catálogo debe ser una lista de materiales");
+        const materiales = datos.filter((m) => m && typeof m === "object");
+        if (miIntento !== intentoMateriales) {
+          return { ok: false, materiales: [], error: new Error("Carga reemplazada"), cancelado: true };
+        }
+        registrarCatalogo(materiales);
+        return { ok: true, materiales };
+      } catch (error) {
+        console.warn("No se pudo cargar el catálogo para el carrito:", error);
+        if (miIntento === intentoMateriales) promesaMateriales = null;
+        return { ok: false, materiales: [], error };
+      } finally {
+        if (temporizador) clearTimeout(temporizador);
+        if (controladorMateriales === controlador) controladorMateriales = null;
+      }
+    })();
+    promesaMateriales = promesa;
+    return promesa;
   }
 
   /* Resuelve el carrito guardado contra la lista de materiales vigente. */
@@ -162,35 +315,42 @@
       if (clave) porId.set(clave.toLowerCase(), material);
     }
     return (Array.isArray(carrito) ? carrito : []).map((item) => {
-      const clave = textoMaterial(item.catalogo_id);
+      const clave = textoMaterial(item && item.catalogo_id);
       const material = porId.get(clave.toLowerCase()) || null;
+      const idCanonico = material ? textoMaterial(material.catalogo_id) || clave : clave;
       const precio = material ? numeroPrecio(material.catalogo_precio) : null;
-      const precioValido = precio !== null;
-      const cantidad = normalizarCantidad(item.cantidad);
+      const unidades4 = precio !== null ? escalarPrecio4(precio) : null;
+      const precioValido = unidades4 !== null;
+      const cantidad = normalizarCantidad(item && item.cantidad);
       const disponible = Boolean(material) && precioValido;
+      const precioUnitario = precioValido ? unidades4 / 10000 : null;
+      const totalLinea = disponible ? totalLineaCentavos(unidades4, cantidad) / 100 : null;
       return {
-        catalogo_id: material ? textoMaterial(material.catalogo_id) || clave : clave,
+        catalogo_id: idCanonico,
         cantidad,
-        material,
+        material: material || null,
         disponible,
         catalogo_nombre: material ? textoMaterial(material.catalogo_nombre) : "",
         catalogo_descripcion: material ? textoMaterial(material.catalogo_descripcion) : "",
         catalogo_unidad: material ? textoMaterial(material.catalogo_unidad) : "",
         img: material ? textoMaterial(material.img) : "",
-        precioUnitario: precioValido ? precio : null,
-        totalLinea: disponible ? Math.round(precio * cantidad * 100) / 100 : null,
+        precioUnitario,
+        totalLinea,
       };
     });
   }
 
   function totalPedido(items) {
-    const suma = (Array.isArray(items) ? items : []).reduce((acumulado, item) => {
-      return acumulado + (item && item.disponible && Number.isFinite(item.totalLinea) ? item.totalLinea : 0);
-    }, 0);
-    return Math.round(suma * 100) / 100;
+    let totalCentavos = 0;
+    for (const item of Array.isArray(items) ? items : []) {
+      if (!item || !item.disponible || !Number.isFinite(item.totalLinea)) continue;
+      const centavos = centavosDe(item.totalLinea);
+      if (centavos !== null) totalCentavos += centavos;
+    }
+    return totalCentavos / 100;
   }
 
-  /* ===== Pedido local (folio consistente mientras el carrito no cambie) ===== */
+  /* ===== Pedido local (folio consistente mientras el carrito y el día no cambien) ===== */
   function fechaIso(fecha) {
     const f = fecha instanceof Date ? fecha : new Date();
     const y = f.getFullYear();
@@ -206,12 +366,18 @@
     return esIngles ? `${m[2]}/${m[3]}/${m[1]}` : `${m[3]}/${m[2]}/${m[1]}`;
   }
 
-  /* Firma estable del contenido: ID y cantidad ordenados. */
+  /* Firma estable del contenido + día: ID normalizado y cantidad ordenados. */
   function firmaCarrito(carrito) {
-    const partes = (Array.isArray(carrito) ? carrito : [])
-      .map((item) => `${textoMaterial(item.catalogo_id)}:${normalizarCantidad(item.cantidad)}`)
-      .sort();
-    return partes.join("|");
+    const partes = [];
+    for (const item of Array.isArray(carrito) ? carrito : []) {
+      if (!item || typeof item !== "object") continue;
+      const id = textoMaterial(item.catalogo_id);
+      if (!id) continue;
+      partes.push(`${id.toLowerCase()}:${normalizarCantidad(item.cantidad)}`);
+    }
+    if (!partes.length) return "";
+    partes.sort();
+    return `${fechaIso(new Date())}#${partes.join("|")}`;
   }
 
   function aleatorio4() {
@@ -224,10 +390,11 @@
   }
 
   function obtenerPedido(carrito) {
-    const lista = Array.isArray(carrito) ? carrito : leerCarrito();
+    const lista = Array.isArray(carrito) ? normalizarCarrito(carrito) : leerCarrito();
     const firma = firmaCarrito(lista);
     if (!firma) return null;
-    const guardado = leerJson(CLAVE_PEDIDO, null);
+    const guardado =
+      pedidoMemoria || (ignorarPedidoGuardado ? null : leerJson(CLAVE_PEDIDO, null));
     if (
       guardado &&
       typeof guardado === "object" &&
@@ -236,7 +403,9 @@
       guardado.folio &&
       /^\d{4}-\d{2}-\d{2}$/.test(String(guardado.fecha ?? ""))
     ) {
-      return { folio: guardado.folio, fecha: guardado.fecha, firma };
+      const pedidoGuardado = { folio: guardado.folio, fecha: guardado.fecha, firma };
+      pedidoMemoria = pedidoGuardado;
+      return pedidoGuardado;
     }
     const hoy = fechaIso(new Date());
     const pedido = {
@@ -244,51 +413,138 @@
       fecha: hoy,
       firma,
     };
-    escribirJson(CLAVE_PEDIDO, pedido);
+    pedidoMemoria = pedido;
+    const persistido = escribirJson(CLAVE_PEDIDO, pedido);
+    if (persistido) ignorarPedidoGuardado = false;
     return pedido;
   }
 
   /* ===== Resumen de texto compacto para SMS / WhatsApp ===== */
-  function formatearPrecioSimple(valor) {
-    const numero = Number(valor);
+  function monedaDe(cfg) {
+    const texto = typeof cfg.moneda === "string" ? cfg.moneda.trim().toUpperCase() : "";
+    return texto || DEFECTOS_CONFIG.moneda;
+  }
+
+  function formatearMontoResumen(valor, cfg) {
+    const numero = typeof valor === "number" ? valor : Number(valor);
     if (!Number.isFinite(numero)) return "—";
-    return "$" + numero.toFixed(2);
+    const moneda = monedaDe(cfg);
+    const idioma = String(cfg.idioma || DEFECTOS_CONFIG.idioma);
+    try {
+      const formateado = new Intl.NumberFormat(idioma, {
+        style: "currency",
+        currency: moneda,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4,
+      }).format(numero);
+      /* Deja explícita la moneda configurada si el formato solo muestra símbolo. */
+      return formateado.toUpperCase().includes(moneda) ? formateado : `${formateado} ${moneda}`;
+    } catch (error) {
+      const texto = numero.toFixed(2);
+      return moneda === "USD" ? `$${texto} USD` : `${moneda} ${texto}`;
+    }
+  }
+
+  function truncarTexto(texto, maximo) {
+    const cadena = String(texto ?? "");
+    if (!Number.isFinite(maximo) || maximo <= 0) return "";
+    if (cadena.length <= maximo) return cadena;
+    if (maximo === 1) return "…";
+    return cadena.slice(0, maximo - 1).trimEnd() + "…";
   }
 
   function resumenPedido(items, pedido, config) {
     const cfg = { ...DEFECTOS_CONFIG, ...(config || {}) };
     const esIngles = /^en/i.test(String(cfg.idioma || ""));
     const etiquetaTotal = esIngles ? "Estimated value, not exact" : "Valor estimado no exacto";
-    const lineas = [];
-    lineas.push(
-      `${esIngles ? "Order" : "Pedido"} ${pedido.folio} · ${formatearFecha(pedido.fecha, cfg.idioma)}`
-    );
-    if (cfg.nombre_negocio) lineas.push(cfg.nombre_negocio);
-    let n = 0;
+    const avisoRecorte = esIngles
+      ? "… (summary shortened; download the PDF for full details)"
+      : "… (resumen recortado; descarga el PDF para ver el detalle completo)";
     const compacto = (valor) => String(valor ?? "").replace(/\s+/g, " ").trim();
-    for (const item of Array.isArray(items) ? items : []) {
-      if (!item || !item.disponible) continue;
-      n++;
-      const unidad = compacto(item.catalogo_unidad);
+    const listaItems = (Array.isArray(items) ? items : []).filter(
+      (item) => item && item.disponible
+    );
+
+    const cabecera = [
+      `${esIngles ? "Order" : "Pedido"} ${compacto(pedido && pedido.folio)} · ${formatearFecha(
+        pedido && pedido.fecha,
+        cfg.idioma
+      )}`,
+    ];
+    if (cfg.nombre_negocio) cabecera.push(compacto(cfg.nombre_negocio));
+
+    const pie = [
+      `${etiquetaTotal}: ${formatearMontoResumen(totalPedido(items), cfg)}`,
+      esIngles ? "Order subject to availability." : "Pedido sujeto a disponibilidad.",
+    ];
+
+    const base = listaItems.map((item, indice) => {
       const id = compacto(item.catalogo_id);
       const nombre = compacto(item.catalogo_nombre);
       const descripcion = compacto(item.catalogo_descripcion);
+      const unidad = compacto(item.catalogo_unidad);
       const detalle = [nombre, descripcion].filter(Boolean).join(" — ");
-      const precioConUnidad = `${formatearPrecioSimple(item.precioUnitario)}${unidad ? ` / ${unidad}` : ""}`;
-      lineas.push(
-        `${n}) ${item.cantidad} x ${id}${detalle ? ` — ${detalle}` : ""} — ${precioConUnidad} = ${formatearPrecioSimple(item.totalLinea)}`
-      );
-    }
-    lineas.push(
-      `${etiquetaTotal}: ${formatearPrecioSimple(totalPedido(items))} ${cfg.moneda === "USD" ? "USD" : cfg.moneda}`
+      const precioConUnidad = `${formatearMontoResumen(item.precioUnitario, cfg)}${
+        unidad ? ` / ${unidad}` : ""
+      }`;
+      return {
+        prefijo: `${indice + 1}) ${item.cantidad} x ${id}`,
+        sufijo: ` — ${precioConUnidad} = ${formatearMontoResumen(item.totalLinea, cfg)}`,
+        detalle,
+      };
+    });
+
+    const armar = (detalles, conAviso) => {
+      const lineas = cabecera.slice();
+      base.forEach((parte, indice) => {
+        const detalle = detalles[indice] || "";
+        lineas.push(`${parte.prefijo}${detalle ? ` — ${detalle}` : ""}${parte.sufijo}`);
+      });
+      lineas.push(...pie);
+      if (conAviso) lineas.push(avisoRecorte);
+      return lineas.join("\n");
+    };
+
+    const conDetalle = base.filter((parte) => parte.detalle).length;
+    const vacios = base.map(() => "");
+    let detalles = base.map((parte) =>
+      parte.detalle ? truncarTexto(parte.detalle, MAX_DESCRIPCION_RESUMEN) : ""
     );
-    lineas.push(esIngles ? "Order subject to availability." : "Pedido sujeto a disponibilidad.");
-    return lineas.join("\n");
+    let recortado = base.some((parte, indice) => detalles[indice] !== parte.detalle);
+    let mensaje = armar(detalles, recortado);
+
+    if (mensaje.length > MAX_CARACTERES_RESUMEN && conDetalle > 0) {
+      recortado = true;
+      const longitudBase = armar(vacios, false).length + 3 * conDetalle;
+      const reservaAviso = avisoRecorte.length + 1;
+      const presupuesto = MAX_CARACTERES_RESUMEN - longitudBase - reservaAviso;
+      if (presupuesto <= 1) {
+        detalles = vacios;
+      } else {
+        const cupo = Math.min(
+          MAX_DESCRIPCION_RESUMEN,
+          Math.floor(presupuesto / conDetalle)
+        );
+        detalles = base.map((parte) => {
+          if (!parte.detalle) return "";
+          if (cupo <= 1) return "…";
+          return truncarTexto(parte.detalle, cupo);
+        });
+      }
+      mensaje = armar(detalles, true);
+      if (mensaje.length > MAX_CARACTERES_RESUMEN) {
+        /* Última garantía: conserva ID, cantidad, precios y total; quita detalles. */
+        mensaje = armar(vacios, true);
+      }
+    }
+    return mensaje;
   }
 
   window.Carrito = {
     EVENTO,
     CLAVE_CARRITO,
+    CLAVE_PEDIDO,
+    LIMITE_RESUMEN: MAX_CARACTERES_RESUMEN,
     leerCarrito,
     agregar,
     actualizarCantidad,
