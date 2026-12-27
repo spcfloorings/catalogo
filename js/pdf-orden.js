@@ -1,5 +1,5 @@
 /*
- * pdf-orden.js — Generador local del PDF "Orden de Material" / "Material Order".
+ * pdf-orden.js — Generador local del PDF "Cotización rápida" / "Quick Quote".
  * Sin librerías externas ni CDN: escribe un PDF 1.4 válido en el navegador con
  * las fuentes base Helvetica / Helvetica-Bold (WinAnsiEncoding), por lo que
  * acentos, ñ y signos del español se muestran correctamente en cualquier visor.
@@ -18,33 +18,37 @@
   const INTERLINEA = 1.28;
 
   const COLUMNAS = [
-    { clave: "id", titulo: { es: "ID", en: "ID" }, ancho: 78, alineacion: "left" },
-    { clave: "cantidad", titulo: { es: "Cantidad", en: "Qty" }, ancho: 54, alineacion: "right" },
-    { clave: "detalle", titulo: { es: "Descripción", en: "Description" }, ancho: 236, alineacion: "left" },
-    { clave: "unitario", titulo: { es: "Unitario", en: "Unit Price" }, ancho: 76, alineacion: "right" },
-    { clave: "total", titulo: { es: "Total", en: "Total" }, ancho: 84, alineacion: "right" },
+    { clave: "id", titulo: { es: "ID", en: "ID" }, ancho: 82, alineacion: "left" },
+    { clave: "nombre", titulo: { es: "Nombre", en: "Name" }, ancho: 186, alineacion: "left" },
+    { clave: "cantidad", titulo: { es: "Cantidad", en: "Qty" }, ancho: 52, alineacion: "right" },
+    { clave: "unitario", titulo: { es: "Unitario", en: "Unit price" }, ancho: 112, alineacion: "right" },
+    { clave: "total", titulo: { es: "Total", en: "Total" }, ancho: 96, alineacion: "right" },
   ];
 
   const TEXTOS = {
     es: {
-      titulo: "Orden de Material",
+      titulo: "Cotización rápida",
       folio: "Folio",
       fecha: "Fecha",
+      cliente: "Cliente",
+      direccion: "Dirección",
       total: "Total",
-      totalEstimado: "Valor estimado no exacto",
+      totalEstimado: "Total estimado",
       nota: "Todo está sujeto a existencias disponibles, precios actualizados y fechas de entrega confirmadas. Este pedido está sujeto a aprobación de proveedores disponibles; no se garantiza su disponibilidad a menos que ya haya consultado a personal autorizado de inventario.",
       pagina: (n, total) => `Página ${n} de ${total}`,
-      archivo: (folio) => `Orden-de-Material-${folio}.pdf`,
+      archivo: (folio) => `Cotizacion-Rapida-${folio}.pdf`,
     },
     en: {
-      titulo: "Material Order",
+      titulo: "Quick Quote",
       folio: "Folio",
       fecha: "Date",
+      cliente: "Customer",
+      direccion: "Address",
       total: "Total",
-      totalEstimado: "Estimated value, not exact",
+      totalEstimado: "Estimated total",
       nota: "Everything is subject to available stock, updated prices, and confirmed delivery dates. This order is subject to approval by available suppliers; availability is not guaranteed unless you have already consulted authorized inventory personnel.",
       pagina: (n, total) => `Page ${n} of ${total}`,
-      archivo: (folio) => `Material-Order-${folio}.pdf`,
+      archivo: (folio) => `Quick-Quote-${folio}.pdf`,
     },
   };
 
@@ -185,10 +189,19 @@
   }
 
   function formatearMonto(valor, moneda) {
+    if (valor === null || valor === undefined || valor === "") return "—";
+    if (typeof valor === "string" && !valor.trim()) return "—";
     const numero = Number(valor);
     if (!Number.isFinite(numero)) return "—";
     const texto = numero.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
     return moneda === "USD" ? `$${texto}` : `${moneda} ${texto}`;
+  }
+
+  function formatearUnitario(item, moneda) {
+    const monto = formatearMonto(item && item.precioUnitario, moneda);
+    const unidad = String((item && item.catalogo_unidad) || "").replace(/\s+/g, " ").trim();
+    if (!unidad || monto === "—") return monto;
+    return `${monto} / ${unidad}`;
   }
 
   /* ===== Construcción del contenido de las páginas ===== */
@@ -201,6 +214,11 @@
     const moneda = String((datos && datos.moneda) || "USD").toUpperCase();
     const items = Array.isArray(datos && datos.items) ? datos.items : [];
     const total = Number(datos && datos.total) || 0;
+    const datosCliente =
+      datos && datos.cliente && typeof datos.cliente === "object" ? datos.cliente : {};
+    const limpiar = (valor) => String(valor ?? "").replace(/\s+/g, " ").trim();
+    const cliente = limpiar(datosCliente.nombre);
+    const direccion = limpiar(datosCliente.direccion);
 
     const columnas = [];
     let cursorX = MARGEN_X;
@@ -257,8 +275,21 @@
         if (negocio) textoDer(ANCHO - MARGEN_X, ALTO - 56, negocio, true, 10, 0.2);
         textoIzq(MARGEN_X, ALTO - 78, `${T.folio}: ${folio}`, false, 9, 0.22);
         textoDer(ANCHO - MARGEN_X, ALTO - 78, `${T.fecha}: ${fecha}`, false, 9, 0.22);
-        linea(MARGEN_X, ALTO - 88, ANCHO - MARGEN_X, ALTO - 88, 0.6, 0.9);
-        y = ALTO - 88;
+        let yCabecera = ALTO - 78;
+        const lineasExtra = [];
+        if (cliente) {
+          lineasExtra.push(...envolver(`${T.cliente}: ${cliente}`, false, 9, ANCHO_CONTENIDO));
+        }
+        if (direccion) {
+          lineasExtra.push(...envolver(`${T.direccion}: ${direccion}`, false, 9, ANCHO_CONTENIDO));
+        }
+        for (const lineaExtra of lineasExtra) {
+          yCabecera -= 14;
+          textoIzq(MARGEN_X, yCabecera, lineaExtra, false, 9, 0.22);
+        }
+        yCabecera -= 10;
+        linea(MARGEN_X, yCabecera, ANCHO - MARGEN_X, yCabecera, 0.6, 0.9);
+        y = yCabecera;
       } else {
         textoIzq(MARGEN_X, ALTO - 50, T.titulo, true, 11, 0.12);
         textoDer(ANCHO - MARGEN_X, ALTO - 50, `${T.folio}: ${folio}`, false, 8.5, 0.3);
@@ -271,10 +302,8 @@
     function celdasDeItem(item) {
       const id = String((item && item.catalogo_id) || "").trim();
       const nombre = String((item && item.catalogo_nombre) || "").trim();
-      const detalleBreve = String((item && item.catalogo_descripcion) || "").trim();
       const cantidad = String((item && item.cantidad) ?? "");
-      const unidad = String((item && item.catalogo_unidad) || "").trim();
-      const precio = formatearMonto(item && item.precioUnitario, moneda) + (unidad ? ` / ${unidad}` : "");
+      const unitario = formatearUnitario(item, moneda);
       const totalLinea = formatearMonto(item && item.totalLinea, moneda);
 
       const porColumna = (indice, texto, tamano = 8.5, gris = 0.1) =>
@@ -285,27 +314,21 @@
           gris,
         }));
 
-      /* Columna Descripción: nombre del material + descripción breve. */
-      const detalleLineas = [];
-      if (nombre) {
-        for (const l of envolver(nombre, true, 8.6, anchosInteriores[2])) {
-          detalleLineas.push({ texto: l, negrita: true, tamano: 8.6, gris: 0.06 });
-        }
-      }
-      if (detalleBreve) {
-        for (const l of envolver(detalleBreve, false, 7.8, anchosInteriores[2])) {
-          detalleLineas.push({ texto: l, negrita: false, tamano: 7.8, gris: 0.4 });
-        }
-      }
-      if (!detalleLineas.length) {
-        detalleLineas.push({ texto: "—", negrita: true, tamano: 8.5, gris: 0.06 });
+      const nombreLineas = envolver(nombre, true, 8.6, anchosInteriores[1]).map((l) => ({
+        texto: l,
+        negrita: true,
+        tamano: 8.6,
+        gris: 0.06,
+      }));
+      if (!nombreLineas.length) {
+        nombreLineas.push({ texto: "—", negrita: true, tamano: 8.5, gris: 0.06 });
       }
 
       return [
         porColumna(0, id),
-        porColumna(1, cantidad),
-        detalleLineas,
-        porColumna(3, precio),
+        nombreLineas,
+        porColumna(2, cantidad),
+        porColumna(3, unitario),
         porColumna(4, totalLinea),
       ];
     }
@@ -412,8 +435,17 @@
     if (y - requerido < MARGEN_INF + 14) nuevaPagina(false);
 
     y -= 10;
-    textoDer(columnas[3].x + columnas[3].ancho - PAD_X, y - 9, `${T.totalEstimado}:`, true, 10, 0.14);
-    textoDer(columnas[4].x + columnas[4].ancho - PAD_X, y - 9, formatearMonto(total, moneda), true, 10.5, 0.05);
+    const montoTotal = formatearMonto(total, moneda);
+    const anchoMontoTotal = medirTexto(montoTotal, true, 10.5);
+    textoDer(
+      columnas[4].x + columnas[4].ancho - PAD_X - anchoMontoTotal - 12,
+      y - 9,
+      `${T.totalEstimado}:`,
+      true,
+      10,
+      0.14
+    );
+    textoDer(columnas[4].x + columnas[4].ancho - PAD_X, y - 9, montoTotal, true, 10.5, 0.05);
     y -= 17;
     linea(MARGEN_X, y, ANCHO - MARGEN_X, y, 0.4, 1);
 

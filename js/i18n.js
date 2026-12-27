@@ -83,7 +83,7 @@
       "meta.detalle":
         "Detalle de un material del catálogo: nombre, ID, precio por unidad, descripción, galería de imágenes y video.",
       "meta.carrito":
-        "Carrito de materiales: revisa cantidades y envía tu pedido por mensaje de texto, WhatsApp o descargando la Orden de Material en PDF.",
+        "Carrito de materiales: revisa cantidades y envía tu pedido por mensaje de texto, WhatsApp o descargando la Cotización rápida en PDF.",
 
       /* Catálogo */
       "catalogo.herramientasAria": "Buscar materiales",
@@ -173,7 +173,7 @@
       "carrito.listaAria": "Artículos del carrito",
       "carrito.totalEtiqueta": "Valor estimado no exacto",
       "carrito.nota":
-        "Todo está sujeto a existencias disponibles, precios actualizados y fechas de entrega confirmadas. Este pedido está sujeto a aprobación de proveedores disponibles; no se garantiza su disponibilidad a menos que ya haya consultado a personal autorizado de inventario. Al pulsar «Enviar pedido» podrás elegir mensaje de texto, WhatsApp o descargar el PDF de la Orden de Material.",
+        "Todo está sujeto a existencias disponibles, precios actualizados y fechas de entrega confirmadas. Este pedido está sujeto a aprobación de proveedores disponibles; no se garantiza su disponibilidad a menos que ya haya consultado a personal autorizado de inventario. Al pulsar «Enviar pedido» podrás elegir mensaje de texto, WhatsApp o descargar el PDF de la Cotización rápida.",
       "carrito.vaciar": "Vaciar carrito",
       "carrito.enviar": "Enviar pedido",
       "carrito.sinId": "Sin ID",
@@ -194,13 +194,26 @@
         "¿Vaciar el carrito? Se quitarán todos los artículos.",
       "carrito.sinDisponibles":
         "Los artículos de tu carrito ya no están disponibles en el catálogo. Elimínalos o vuelve al catálogo.",
-      "carrito.descargandoPdf": "Descargando Orden de Material en PDF.",
+      "carrito.descargandoPdf": "Descargando Cotización rápida en PDF.",
 
       /* Modal de envío */
       "modal.titulo": "¿Cómo quieres enviar tu pedido?",
+      "modal.tituloDatos": "Datos para tu pedido",
       "modal.cerrarAria": "Cerrar opciones de envío",
       "modal.descripcion":
-        "Elige cómo quieres compartir tu pedido. El sitio no envía nada por sí solo: se abrirá tu app de mensajes, WhatsApp o se descargará el PDF.",
+        "Elige cómo quieres compartir tu pedido. El sitio no envía nada por sí solo: se abrirá tu app de mensajes, WhatsApp o se descargará la cotización en PDF.",
+      "modal.descripcionDatos":
+        "Agrega tu nombre y dirección de entrega si quieres que aparezcan en el mensaje y en el PDF. Ambos son opcionales: puedes enviar sin nombre.",
+      "modal.nombreEtiqueta": "Nombre",
+      "modal.direccionEtiqueta": "Dirección de entrega",
+      "modal.opcionalPista": "Opcional",
+      "modal.nombrePlaceholder": "Tu nombre (opcional)",
+      "modal.direccionPlaceholder": "Calle, número, ciudad (opcional)",
+      "modal.continuar": "Continuar",
+      "modal.enviarSinNombre": "Enviar sin nombre",
+      "modal.cambiarDatos": "Cambiar datos",
+      "modal.clienteNombre": "Nombre: {nombre}",
+      "modal.clienteDireccion": "Dirección: {direccion}",
       "modal.folio": "Folio",
       "modal.fecha": "Fecha",
       "modal.totalEtiqueta": "Valor estimado no exacto",
@@ -217,9 +230,9 @@
         "No disponible: el número de WhatsApp aún no está configurado.",
       "modal.whatsappSinVentana":
         "No se pudo abrir WhatsApp en una ventana nueva; se abre en esta pestaña.",
-      "modal.pdfTitulo": "Descargar PDF (Orden de Material)",
+      "modal.pdfTitulo": "Descargar PDF (Cotización rápida)",
       "modal.pdfDesc":
-        "Elige el idioma del documento y descárgalo en tu dispositivo.",
+        "Elige el idioma de la cotización y descárgala en tu dispositivo.",
       "modal.pdfNoDisponible":
         "No disponible: no se pudo cargar el generador del PDF.",
       "modal.idioma": "Idioma",
@@ -296,7 +309,7 @@
       "meta.detalle":
         "Catalog material details: name, ID, price per unit, description, image gallery and video.",
       "meta.carrito":
-        "Materials cart: review quantities and send your order by text message, WhatsApp or by downloading the Material Order PDF.",
+        "Materials cart: review quantities and send your order by text message, WhatsApp or by downloading the Quick Quote PDF.",
 
       /* Catalog */
       "catalogo.herramientasAria": "Search materials",
@@ -386,7 +399,7 @@
       "carrito.listaAria": "Cart items",
       "carrito.totalEtiqueta": "Estimated value, not exact",
       "carrito.nota":
-        "Everything is subject to available stock, updated prices, and confirmed delivery dates. This order is subject to approval by available suppliers; availability is not guaranteed unless you have already consulted authorized inventory personnel. When you press “Send order” you can choose text message, WhatsApp or download the Material Order PDF.",
+        "Everything is subject to available stock, updated prices, and confirmed delivery dates. This order is subject to approval by available suppliers; availability is not guaranteed unless you have already consulted authorized inventory personnel. When you press “Send order” you can choose text message, WhatsApp or download the Quick Quote PDF.",
       "carrito.vaciar": "Empty cart",
       "carrito.enviar": "Send order",
       "carrito.sinId": "No ID",
@@ -407,13 +420,26 @@
         "Empty the cart? All items will be removed.",
       "carrito.sinDisponibles":
         "The items in your cart are no longer available in the catalog. Remove them or go back to the catalog.",
-      "carrito.descargandoPdf": "Downloading Material Order PDF.",
+      "carrito.descargandoPdf": "Downloading Quick Quote PDF.",
 
       /* Send modal */
       "modal.titulo": "How do you want to send your order?",
+      "modal.tituloDatos": "Details for your order",
       "modal.cerrarAria": "Close sending options",
       "modal.descripcion":
-        "Choose how you want to share your order. The site does not send anything by itself: your messaging app or WhatsApp will open, or the PDF will be downloaded.",
+        "Choose how you want to share your order. The site does not send anything by itself: your messaging app or WhatsApp will open, or the quote PDF will be downloaded.",
+      "modal.descripcionDatos":
+        "Add your name and delivery address if you want them to appear in the message and PDF. Both are optional: you can send without a name.",
+      "modal.nombreEtiqueta": "Name",
+      "modal.direccionEtiqueta": "Delivery address",
+      "modal.opcionalPista": "Optional",
+      "modal.nombrePlaceholder": "Your name (optional)",
+      "modal.direccionPlaceholder": "Street, number, city (optional)",
+      "modal.continuar": "Continue",
+      "modal.enviarSinNombre": "Send without name",
+      "modal.cambiarDatos": "Change details",
+      "modal.clienteNombre": "Name: {nombre}",
+      "modal.clienteDireccion": "Address: {direccion}",
       "modal.folio": "Folio",
       "modal.fecha": "Date",
       "modal.totalEtiqueta": "Estimated value, not exact",
@@ -430,9 +456,9 @@
         "Unavailable: the WhatsApp number is not configured yet.",
       "modal.whatsappSinVentana":
         "WhatsApp could not be opened in a new window; opening it in this tab.",
-      "modal.pdfTitulo": "Download PDF (Material Order)",
+      "modal.pdfTitulo": "Download PDF (Quick Quote)",
       "modal.pdfDesc":
-        "Choose the document language and download it to your device.",
+        "Choose the quote language and download it to your device.",
       "modal.pdfNoDisponible":
         "Unavailable: the PDF generator could not be loaded.",
       "modal.idioma": "Language",

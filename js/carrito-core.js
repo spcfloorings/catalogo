@@ -14,7 +14,11 @@
   const EVENTO = "carrito:cambio";
   const MAX_CANTIDAD = 9999;
   const TIEMPO_CARGA_MS = 11000;
-  const MAX_DESCRIPCION_RESUMEN = 90;
+  const MAX_NOMBRE_RESUMEN = 60;
+  const MAX_ID_RESUMEN = 40;
+  const MAX_UNIDAD_RESUMEN = 24;
+  const MAX_CLIENTE_RESUMEN = 60;
+  const MAX_DIRECCION_RESUMEN = 120;
   const MAX_CARACTERES_RESUMEN = 1600;
   const DEFECTOS_CONFIG = { moneda: "USD", idioma: "es-US", nombre_negocio: "" };
 
@@ -426,6 +430,8 @@
   }
 
   function formatearMontoResumen(valor, cfg) {
+    if (valor === null || valor === undefined || valor === "") return "—";
+    if (typeof valor === "string" && !valor.trim()) return "—";
     const numero = typeof valor === "number" ? valor : Number(valor);
     if (!Number.isFinite(numero)) return "—";
     const moneda = monedaDe(cfg);
@@ -453,88 +459,111 @@
     return cadena.slice(0, maximo - 1).trimEnd() + "…";
   }
 
-  function resumenPedido(items, pedido, config) {
+  /*
+   * Resumen compacto y diseñado para SMS / WhatsApp.
+   * cliente = { nombre, direccion } es opcional; sin él se envía sin datos de cliente.
+   */
+  function resumenPedido(items, pedido, config, cliente) {
     const cfg = { ...DEFECTOS_CONFIG, ...(config || {}) };
     const esIngles = /^en/i.test(String(cfg.idioma || ""));
-    const etiquetaTotal = esIngles ? "Estimated value, not exact" : "Valor estimado no exacto";
+    const compacto = (valor) => String(valor ?? "").replace(/\s+/g, " ").trim();
     const avisoRecorte = esIngles
       ? "… (summary shortened; download the PDF for full details)"
       : "… (resumen recortado; descarga el PDF para ver el detalle completo)";
-    const compacto = (valor) => String(valor ?? "").replace(/\s+/g, " ").trim();
+    const datosCliente = cliente && typeof cliente === "object" ? cliente : {};
+    const nombreCliente = truncarTexto(compacto(datosCliente.nombre), MAX_CLIENTE_RESUMEN);
+    const direccionCliente = truncarTexto(compacto(datosCliente.direccion), MAX_DIRECCION_RESUMEN);
     const listaItems = (Array.isArray(items) ? items : []).filter(
       (item) => item && item.disponible
     );
+    const etiquetaCantidad = esIngles ? "Qty." : "Cant.";
+    const etiquetaSinNombre = esIngles ? "Unnamed material" : "Material sin nombre";
 
     const cabecera = [
-      `${esIngles ? "Order" : "Pedido"} ${compacto(pedido && pedido.folio)} · ${formatearFecha(
-        pedido && pedido.fecha,
-        cfg.idioma
-      )}`,
+      `🧾 ${esIngles ? "Order No." : "Pedido N.º"} ${compacto(pedido && pedido.folio)}`,
+      `📅 ${formatearFecha(pedido && pedido.fecha, cfg.idioma)}`,
     ];
-    if (cfg.nombre_negocio) cabecera.push(compacto(cfg.nombre_negocio));
+    if (cfg.nombre_negocio) cabecera.push(`🏪 ${compacto(cfg.nombre_negocio)}`);
+    if (nombreCliente) cabecera.push(`👤 ${nombreCliente}`);
+    if (direccionCliente) cabecera.push(`📍 ${direccionCliente}`);
 
     const pie = [
-      `${etiquetaTotal}: ${formatearMontoResumen(totalPedido(items), cfg)}`,
-      esIngles ? "Order subject to availability." : "Pedido sujeto a disponibilidad.",
+      `💰 ${esIngles ? "Estimated total" : "Total estimado"}: ${formatearMontoResumen(
+        totalPedido(items),
+        cfg
+      )}`,
+      `⚠️ ${esIngles ? "Order subject to availability." : "Pedido sujeto a disponibilidad."}`,
     ];
 
-    const base = listaItems.map((item, indice) => {
-      const id = compacto(item.catalogo_id);
-      const nombre = compacto(item.catalogo_nombre);
-      const descripcion = compacto(item.catalogo_descripcion);
-      const unidad = compacto(item.catalogo_unidad);
-      const detalle = [nombre, descripcion].filter(Boolean).join(" — ");
-      const precioConUnidad = `${formatearMontoResumen(item.precioUnitario, cfg)}${
-        unidad ? ` / ${unidad}` : ""
-      }`;
+    const partes = listaItems.map((item) => {
+      const unidad = truncarTexto(compacto(item.catalogo_unidad), MAX_UNIDAD_RESUMEN);
+      const unitario = formatearMontoResumen(item.precioUnitario, cfg);
       return {
-        prefijo: `${indice + 1}) ${item.cantidad} x ${id}`,
-        sufijo: ` — ${precioConUnidad} = ${formatearMontoResumen(item.totalLinea, cfg)}`,
-        detalle,
+        id: truncarTexto(compacto(item.catalogo_id), MAX_ID_RESUMEN) || "—",
+        nombre: compacto(item.catalogo_nombre),
+        cantidad: normalizarCantidad(item.cantidad),
+        unitario: unidad ? `${unitario} / ${unidad}` : unitario,
+        monto: formatearMontoResumen(item.totalLinea, cfg),
       };
     });
 
-    const armar = (detalles, conAviso) => {
+    const armar = (nombres, incluidos, conAviso) => {
       const lineas = cabecera.slice();
-      base.forEach((parte, indice) => {
-        const detalle = detalles[indice] || "";
-        lineas.push(`${parte.prefijo}${detalle ? ` — ${detalle}` : ""}${parte.sufijo}`);
-      });
-      lineas.push(...pie);
+      if (incluidos > 0) {
+        lineas.push("");
+        for (let i = 0; i < incluidos; i++) {
+          const parte = partes[i];
+          const nombre = nombres[i] || etiquetaSinNombre;
+          lineas.push(`• ${parte.id} · ${nombre}`);
+          lineas.push(
+            `   ${etiquetaCantidad}: ${parte.cantidad} · ${parte.unitario} · Total: ${parte.monto}`
+          );
+        }
+      }
       if (conAviso) lineas.push(avisoRecorte);
+      lineas.push("");
+      lineas.push(...pie);
       return lineas.join("\n");
     };
 
-    const conDetalle = base.filter((parte) => parte.detalle).length;
-    const vacios = base.map(() => "");
-    let detalles = base.map((parte) =>
-      parte.detalle ? truncarTexto(parte.detalle, MAX_DESCRIPCION_RESUMEN) : ""
-    );
-    let recortado = base.some((parte, indice) => detalles[indice] !== parte.detalle);
-    let mensaje = armar(detalles, recortado);
+    let nombres = partes.map((parte) => truncarTexto(parte.nombre, MAX_NOMBRE_RESUMEN));
+    let incluidos = partes.length;
+    let mensaje = armar(nombres, incluidos, false);
 
-    if (mensaje.length > MAX_CARACTERES_RESUMEN && conDetalle > 0) {
-      recortado = true;
-      const longitudBase = armar(vacios, false).length + 3 * conDetalle;
-      const reservaAviso = avisoRecorte.length + 1;
-      const presupuesto = MAX_CARACTERES_RESUMEN - longitudBase - reservaAviso;
-      if (presupuesto <= 1) {
-        detalles = vacios;
-      } else {
-        const cupo = Math.min(
-          MAX_DESCRIPCION_RESUMEN,
-          Math.floor(presupuesto / conDetalle)
-        );
-        detalles = base.map((parte) => {
-          if (!parte.detalle) return "";
-          if (cupo <= 1) return "…";
-          return truncarTexto(parte.detalle, cupo);
-        });
+    if (mensaje.length > MAX_CARACTERES_RESUMEN) {
+      /* 1) Reparte el espacio entre los nombres; 2) si no cabe, conserva los primeros artículos. */
+      const minimos = partes.map(() => "…");
+      while (
+        incluidos > 0 &&
+        armar(minimos.slice(0, incluidos), incluidos, true).length > MAX_CARACTERES_RESUMEN
+      ) {
+        incluidos -= 1;
       }
-      mensaje = armar(detalles, true);
+      if (incluidos > 0) {
+        let bajo = 1;
+        let alto = MAX_NOMBRE_RESUMEN;
+        let mejor = 1;
+        while (bajo <= alto) {
+          const medio = Math.floor((bajo + alto) / 2);
+          const prueba = nombres.slice(0, incluidos).map((n) => truncarTexto(n, medio));
+          if (armar(prueba, incluidos, true).length <= MAX_CARACTERES_RESUMEN) {
+            mejor = medio;
+            bajo = medio + 1;
+          } else {
+            alto = medio - 1;
+          }
+        }
+        nombres = nombres.slice(0, incluidos).map((n) => truncarTexto(n, mejor));
+      } else {
+        nombres = [];
+      }
+      mensaje = armar(nombres, incluidos, true);
       if (mensaje.length > MAX_CARACTERES_RESUMEN) {
-        /* Última garantía: conserva ID, cantidad, precios y total; quita detalles. */
-        mensaje = armar(vacios, true);
+        /* Garantía final: conserva folio, fecha, cliente, total y aviso. */
+        mensaje = armar([], 0, true);
+        if (mensaje.length > MAX_CARACTERES_RESUMEN) {
+          mensaje = truncarTexto(mensaje, MAX_CARACTERES_RESUMEN);
+        }
       }
     }
     return mensaje;

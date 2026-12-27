@@ -2,8 +2,9 @@
  * carrito-pagina.js — Pantalla del carrito (carrito.html).
  * Lista los artículos guardados con su precio y unidad (catalogo_unidad),
  * permite cambiar cantidades, eliminar, vaciar y abrir el diálogo "Enviar
- * pedido" con las tres opciones: SMS (recomendada), WhatsApp o descarga del
- * PDF en español/inglés. Todo ocurre en el navegador.
+ * pedido" en dos pasos: datos opcionales de cliente (nombre/dirección) y
+ * opciones de envío: SMS (recomendada), WhatsApp o descarga de la Cotización
+ * rápida en PDF en español/inglés. Todo ocurre en el navegador.
  */
 (() => {
   "use strict";
@@ -40,6 +41,16 @@
   const selectIdioma = porId("pdf-idioma");
   const btnPdf = porId("opcion-pdf");
   const avisoPdf = porId("aviso-pdf");
+  const pasoDatos = porId("pedido-paso-datos");
+  const pasoEnvio = porId("pedido-paso-envio");
+  const formDatos = porId("pedido-form-datos");
+  const inputNombre = porId("pedido-cliente-nombre");
+  const inputDireccion = porId("pedido-cliente-direccion");
+  const btnSinNombre = porId("pedido-sin-nombre");
+  const btnCambiarDatos = porId("pedido-cambiar-datos");
+  const resumenClienteEl = porId("pedido-cliente-resumen");
+  const tituloDatos = porId("pedido-titulo-datos");
+  const tituloEnvio = porId("pedido-titulo-envio");
 
   if (!lista || !vacio || !pie || !modal || !fondo || !window.Carrito) return;
 
@@ -53,6 +64,9 @@
     idioma: "es-US",
   };
   const CLAVE_CARRITO = window.Carrito.CLAVE_CARRITO || "lm_carrito_v2";
+  const CLAVE_CLIENTE = "lm_cliente_pedido_v1";
+  const MAX_NOMBRE_CLIENTE = 60;
+  const MAX_DIRECCION_CLIENTE = 120;
 
   let config = { ...CONFIG_DEFECTO };
   let materiales = [];
@@ -63,6 +77,42 @@
   let idPulso = null;
   let cerrandoModal = false;
   let temporizadorCierre = null;
+  let pasoModal = "datos"; // datos | envio
+  let clientePedido = leerClienteGuardado();
+  let clienteConfirmado = { nombre: "", direccion: "" };
+
+  function normalizarDatoCliente(valor, maximo) {
+    const texto = String(valor ?? "").replace(/\s+/g, " ").trim();
+    if (!texto) return "";
+    return texto.length > maximo ? texto.slice(0, maximo).trimEnd() : texto;
+  }
+
+  /* Preferencias de cliente en clave propia y tolerante; nunca afecta lm_carrito_v2. */
+  function leerClienteGuardado() {
+    try {
+      const crudo = window.localStorage.getItem(CLAVE_CLIENTE);
+      if (!crudo) return { nombre: "", direccion: "" };
+      const datos = JSON.parse(crudo);
+      return {
+        nombre: normalizarDatoCliente(datos && datos.nombre, MAX_NOMBRE_CLIENTE),
+        direccion: normalizarDatoCliente(datos && datos.direccion, MAX_DIRECCION_CLIENTE),
+      };
+    } catch (error) {
+      return { nombre: "", direccion: "" };
+    }
+  }
+
+  function guardarClientePedido(datos) {
+    try {
+      if (!datos.nombre && !datos.direccion) {
+        window.localStorage.removeItem(CLAVE_CLIENTE);
+        return;
+      }
+      window.localStorage.setItem(CLAVE_CLIENTE, JSON.stringify(datos));
+    } catch (error) {
+      /* almacenamiento no disponible: los datos viven solo en memoria */
+    }
+  }
 
   function mismoId(a, b) {
     return String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
@@ -564,7 +614,12 @@
   function configurarOpcionesEnvio(items, pedido) {
     const Sitio = window.SitioConfig;
     if (!pedido) return;
-    const resumenTexto = window.Carrito.resumenPedido(items, pedido, configResumen());
+    const resumenTexto = window.Carrito.resumenPedido(
+      items,
+      pedido,
+      configResumen(),
+      clienteConfirmado
+    );
 
     const smsOk = Boolean(Sitio && Sitio.esTelefono(config.telefono_sms));
     /* Abre la app de mensajes del teléfono con el resumen listo para enviar al número del negocio. */
@@ -591,6 +646,66 @@
     }
   }
 
+  function pintarResumenCliente() {
+    if (!resumenClienteEl) return;
+    const lineas = [];
+    if (clienteConfirmado.nombre) {
+      lineas.push(`👤 ${tr("modal.clienteNombre", { nombre: clienteConfirmado.nombre })}`);
+    }
+    if (clienteConfirmado.direccion) {
+      lineas.push(`📍 ${tr("modal.clienteDireccion", { direccion: clienteConfirmado.direccion })}`);
+    }
+    resumenClienteEl.textContent = lineas.join("\n");
+    resumenClienteEl.hidden = lineas.length === 0;
+  }
+
+  function mostrarPasoModal(paso, datosPrefill) {
+    const enDatos = paso !== "envio";
+    pasoModal = enDatos ? "datos" : "envio";
+    if (pasoDatos) pasoDatos.hidden = !enDatos;
+    if (pasoEnvio) pasoEnvio.hidden = enDatos;
+    if (tituloDatos) tituloDatos.hidden = !enDatos;
+    if (tituloEnvio) tituloEnvio.hidden = enDatos;
+    if (modal) {
+      modal.setAttribute(
+        "aria-describedby",
+        enDatos ? "pedido-descripcion-datos" : "pedido-descripcion"
+      );
+    }
+    if (enDatos) {
+      if (datosPrefill) {
+        if (inputNombre) inputNombre.value = datosPrefill.nombre || "";
+        if (inputDireccion) inputDireccion.value = datosPrefill.direccion || "";
+      }
+      try {
+        (inputNombre || modal).focus();
+      } catch (error) {
+        /* sin foco disponible */
+      }
+      return;
+    }
+    pintarResumenCliente();
+    const opciones = Array.from(
+      modal.querySelectorAll(".modal-opciones button:not([disabled])")
+    );
+    try {
+      (opciones[0] || modal).focus();
+    } catch (error) {
+      /* sin foco disponible */
+    }
+  }
+
+  function confirmarDatosEnvio() {
+    const datos = datosPedidoActual();
+    if (!datos) {
+      cerrarModal(false);
+      return false;
+    }
+    configurarOpcionesEnvio(datos.items, datos.pedido);
+    actualizarBotonPdf(datos.items);
+    return true;
+  }
+
   function abrirModal() {
     const datos = datosPedidoActual();
     if (!datos) return;
@@ -604,6 +719,7 @@
     modal.classList.remove("modal--saliendo");
     fondo.classList.remove("modal-fondo--saliendo");
 
+    clienteConfirmado = { ...clientePedido };
     if (folioEl) folioEl.textContent = pedido.folio;
     if (fechaEl) fechaEl.textContent = window.Carrito.formatearFecha(pedido.fecha, configResumen().idioma);
     if (totalModalEl) totalModalEl.textContent = formatearMonto(total);
@@ -621,14 +737,7 @@
     document.documentElement.classList.add("modal-abierto");
     document.body.classList.add("modal-abierto");
 
-    const opciones = Array.from(
-      modal.querySelectorAll(".modal-opciones button:not([disabled])")
-    );
-    try {
-      (opciones[0] || modal).focus();
-    } catch (error) {
-      /* sin foco disponible */
-    }
+    mostrarPasoModal("datos", clientePedido);
   }
 
   /* Refresca el modal abierto cuando el carrito cambia (misma pestaña u otra). */
@@ -649,6 +758,7 @@
     if (totalModalEl) totalModalEl.textContent = formatearMonto(total);
     configurarOpcionesEnvio(items, pedido);
     actualizarBotonPdf(items);
+    pintarResumenCliente();
   }
 
   function cerrarModal(devolverFoco = true) {
@@ -658,6 +768,8 @@
       window.clearTimeout(temporizadorCierre);
       temporizadorCierre = null;
     }
+    pasoModal = "datos";
+    clienteConfirmado = { nombre: "", direccion: "" };
     modal.hidden = true;
     fondo.hidden = true;
     modal.classList.remove("modal--saliendo");
@@ -681,6 +793,38 @@
   if (btnEnviar) btnEnviar.addEventListener("click", abrirModal);
   if (btnCerrarModal) btnCerrarModal.addEventListener("click", () => cerrarModal());
   fondo.addEventListener("click", () => cerrarModal());
+
+  if (formDatos) {
+    formDatos.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const datos = {
+        nombre: normalizarDatoCliente(inputNombre && inputNombre.value, MAX_NOMBRE_CLIENTE),
+        direccion: normalizarDatoCliente(
+          inputDireccion && inputDireccion.value,
+          MAX_DIRECCION_CLIENTE
+        ),
+      };
+      clientePedido = { ...datos };
+      clienteConfirmado = { ...datos };
+      guardarClientePedido(clientePedido);
+      if (inputNombre) inputNombre.value = datos.nombre;
+      if (inputDireccion) inputDireccion.value = datos.direccion;
+      if (confirmarDatosEnvio()) mostrarPasoModal("envio");
+    });
+  }
+
+  if (btnSinNombre) {
+    btnSinNombre.addEventListener("click", () => {
+      clienteConfirmado = { nombre: "", direccion: "" };
+      if (confirmarDatosEnvio()) mostrarPasoModal("envio");
+    });
+  }
+
+  if (btnCambiarDatos) {
+    btnCambiarDatos.addEventListener("click", () => {
+      mostrarPasoModal("datos", clienteConfirmado);
+    });
+  }
 
   document.addEventListener("keydown", (evento) => {
     if (modal.hidden) return;
@@ -766,13 +910,13 @@
         items: datos.items.map((item) => ({
           catalogo_id: item.catalogo_id,
           catalogo_nombre: item.catalogo_nombre,
-          catalogo_descripcion: item.catalogo_descripcion,
+          catalogo_unidad: item.catalogo_unidad,
           cantidad: item.cantidad,
           precioUnitario: item.precioUnitario,
-          catalogo_unidad: item.catalogo_unidad,
           totalLinea: item.totalLinea,
         })),
         total: datos.total,
+        cliente: { ...clienteConfirmado },
       });
       anunciar(tr("carrito.descargandoPdf"));
     });
@@ -785,6 +929,14 @@
   });
   window.addEventListener("storage", (evento) => {
     if (!evento) return;
+    if (evento.key === null || evento.key === CLAVE_CLIENTE) {
+      clientePedido = leerClienteGuardado();
+      if (modal.hidden === false && pasoModal === "datos") {
+        if (inputNombre) inputNombre.value = clientePedido.nombre;
+        if (inputDireccion) inputDireccion.value = clientePedido.direccion;
+      }
+      if (evento.key === CLAVE_CLIENTE) return;
+    }
     if (evento.key !== null && evento.key !== CLAVE_CARRITO) return;
     render();
     sincronizarModal();
