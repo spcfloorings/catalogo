@@ -42,7 +42,8 @@
       "img/CAT-0010-1.webp",
       "img/CAT-0010-2.webp",
       "img/CAT-0010-3.webp",
-      "img/CAT-0010-4.webp"
+      "img/CAT-0010-4.webp",
+      "img/CAT-0010-5.webp"
     ],
     "video_url": "https://www.youtube.com/watch?v=oqDawZVeD2o"
   },
@@ -59,8 +60,7 @@
       "img/CAT-0011-2.webp",
       "img/CAT-0011-3.webp",
       "img/CAT-0011-4.webp",
-      "img/CAT-0011-5.webp",
-      "img/CAT-0011-6.webp"
+      "img/CAT-0011-5.webp"
     ]
   },
   {
@@ -115,9 +115,101 @@
     "catalogo_unidad": "SF",
     "catalogo_categoria": "LVP",
     "catalogo_descripcion": "Wear Layer\t20MIL\r\nPlank Width\t7.09″\r\nMaximum Plank Length\t48.03″\r\nDensity Per Sq Meter\t2000 KGS\r\nMaterial\t100% VIRGIN MATERIAL\r\nThickness\t5.5MM (4MM SPC CORE PLUS 1.5MM IXPE PADDING)\r\nFinish\tDeep Embossed Texture\r\nLocking System\tVALINGE 2G Angle/Angle\r\n28.365 Sq. Ft. /Box",
-    "img": "img/CAT-0015-1.webp",
+    "img": "img/CAT-0015-3.webp",
     "imagenes": [
-      "img/CAT-0015-1.webp"
+      "img/CAT-0015-1.webp",
+      "img/CAT-0015-2.webp",
+      "img/CAT-0015-3.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0016",
+    "catalogo_nombre": "Teton Gray",
+    "catalogo_precio": 1.95,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "SPC Vinyl Flooring",
+    "catalogo_descripcion": "Wear Layer 20MIL Plank Width 8.98″ Maximum Plank Length 48.03″ Density Per Sq Meter\t2000 KGS\r\nMaterial\t100% VIRGIN MATERIAL Thickness\t5.5MM (4MM SPC CORE PLUS 1.5MM IXPE PADDING)\r\nFinish Deep Embossed Texturee Locking System VALINGE 2G Angle/Angle Coverage Area Per Box 29.93 Sq. Ft. /Box  Planks Per Box 12",
+    "img": "img/CAT-0016-3.webp",
+    "imagenes": [
+      "img/CAT-0016-2.webp",
+      "img/CAT-0016-3.webp",
+      "img/CAT-0016-4.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0017",
+    "catalogo_nombre": "Natural Canyon",
+    "catalogo_precio": 2.5,
+    "catalogo_unidad": "SF",
+    "catalogo_categoria": "Pisos LVP",
+    "catalogo_descripcion": "Wear Layer 20MIL Plank Width 7.09″ Maximum Plank Length 48.03″ Density Per Sq Meter\t2000 KGS Material\t100% VIRGIN MATERIAL Thickness\t5.5MM (4MM SPC CORE PLUS 1.5MM IXPE PADDING) Finish Deep Embossed Texture Locking System VALINGE 2G Angle/Angle Coverage Area Per Box\t28.365 Sq. Ft. /Box Planks Per Box\t12",
+    "img": "img/CAT-0017-1.webp",
+    "imagenes": [
+      "img/CAT-0017-1.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0018",
+    "catalogo_nombre": "Key West 30 mill",
+    "catalogo_precio": 2.63,
+    "catalogo_unidad": "SF",
+    "catalogo_descripcion": "7 x48 key west 7.00 mm 30 mill. 23.60 sf per box",
+    "img": "img/CAT-0018-1.webp",
+    "imagenes": [
+      "img/CAT-0018-1.webp",
+      "img/CAT-0018-2.webp",
+      "img/CAT-0018-3.webp",
+      "img/CAT-0018-4.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0019",
+    "catalogo_nombre": "Shoemoldin 1/2x 1/3 x 12",
+    "catalogo_precio": 5.65,
+    "catalogo_unidad": "EA",
+    "catalogo_categoria": "molding",
+    "catalogo_descripcion": "12 LF per piece .",
+    "img": "img/CAT-0019-1.webp",
+    "imagenes": [
+      "img/CAT-0019-1.webp",
+      "img/CAT-0019-2.webp",
+      "img/CAT-0019-3.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0020",
+    "catalogo_nombre": "Underlamnitate 450-500sf",
+    "catalogo_precio": 139.5,
+    "catalogo_unidad": "EA",
+    "catalogo_categoria": "underlaminate",
+    "catalogo_descripcion": "400 SF per roll",
+    "img": "img/CAT-0020-1.webp",
+    "imagenes": [
+      "img/CAT-0020-1.webp",
+      "img/CAT-0020-2.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0021",
+    "catalogo_nombre": "Baseboard 11/16 inch x 5 1/4 inch 12 foot length",
+    "catalogo_precio": 19.75,
+    "catalogo_unidad": "EA",
+    "catalogo_categoria": "Moldings",
+    "catalogo_descripcion": "Molding WM163E Primed Base 11/16 inch x 5 1/4 inch 12 LF per piece",
+    "img": "img/CAT-0021-1.webp",
+    "imagenes": [
+      "img/CAT-0021-1.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0022",
+    "catalogo_nombre": "Baseboard 3 1/4",
+    "catalogo_precio": 16.45,
+    "catalogo_unidad": "EA",
+    "catalogo_descripcion": "12 LF per piece. Whith primer base white",
+    "img": "img/CAT-0022-1.webp",
+    "imagenes": [
+      "img/CAT-0022-1.webp"
     ]
   }
 ]
