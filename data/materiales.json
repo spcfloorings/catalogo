@@ -1,41 +1,10 @@
 [
   {
-    "catalogo_id": "WATER-RESISTANT-LAMINATE",
-    "catalogo_nombre": "Water Resistant Laminate Flooring Espresso Canyon Oak 8 mm x 8 x 47 inch 21.26 sf/ctn",
-    "catalogo_precio": 0.9901,
-    "catalogo_unidad": "SF",
-    "catalogo_categoria": "Pisos Laminados",
-    "catalogo_descripcion": "Water Resistant Laminate Flooring Espresso Canyon Oak 8 mm x 8 x 47 inch 21.26 sf/ctn from Tarkett (Laminate, 8 mm thick, 8 1/32 inches wide, installation: Click-Together Floating). sold by the box from Wood Floors Plus in Glen Burnie, MD. Rinde 21.26 sf por caja.",
-    "img": "img/WATER-RESISTANT-LAMINATE-1.webp",
-    "imagenes": [
-      "img/WATER-RESISTANT-LAMINATE-1.webp",
-      "img/WATER-RESISTANT-LAMINATE-2.webp",
-      "img/WATER-RESISTANT-LAMINATE-3.webp",
-      "img/WATER-RESISTANT-LAMINATE-4.webp"
-    ]
-  },
-  {
-    "catalogo_id": "CLEARANCE-WATER",
-    "catalogo_nombre": "Clearance Water Resistant Laminate Flooring Metal Rusty Iron Ocean 8 mm x 12.95 inch 25.86 sf/ctn",
-    "catalogo_precio": 1.19,
-    "catalogo_unidad": "SF",
-    "catalogo_categoria": "Pisos Laminados",
-    "catalogo_descripcion": "Clearance Water Resistant Laminate Flooring Metal Rusty Iron Ocean 8 mm x 12.95 inch 25.86 sf/ctn from Quickstyle (Laminate, 8 mm thick, 12.95 inches wide, installation: Click-Together Floating). sold by the box from Wood Floors Plus in Glen Burnie, MD. Rinde 25.86 sf por caja.",
-    "img": "img/CLEARANCE-WATER-1.webp",
-    "imagenes": [
-      "img/CLEARANCE-WATER-1.webp",
-      "img/CLEARANCE-WATER-2.webp",
-      "img/CLEARANCE-WATER-3.webp",
-      "img/CLEARANCE-WATER-4.webp",
-      "img/CLEARANCE-WATER-5.webp"
-    ]
-  },
-  {
     "catalogo_id": "CAT-0010",
     "catalogo_nombre": "Bergen Hills 7 in x 48 inch",
     "catalogo_precio": 1.95,
     "catalogo_unidad": "SF",
-    "catalogo_categoria": "Waterproof Flooring",
+    "catalogo_categoria": "Pisos LVP",
     "catalogo_descripcion": "Rigid Core Vinyl Bergen Hills 7 in x 48 inch x 4.4 mm 26.15 sf/ctn from MSI (Vinyl (SPC), 4.4 mm thick, 7 inches wide, installation: Click-Together Floating). sold by the box from Wood Floors Plus in Glen Burnie, MD. - 4.4 mm 26.15 sf/ctn",
     "img": "img/CAT-0010-2.webp",
     "imagenes": [
@@ -52,7 +21,7 @@
     "catalogo_nombre": "Loton Hill 7 in x 48 inch",
     "catalogo_precio": 1.95,
     "catalogo_unidad": "SF",
-    "catalogo_categoria": "Waterproof Flooring",
+    "catalogo_categoria": "Pisos LVP",
     "catalogo_descripcion": "Rigid Core Vinyl Loton Hill 7 in x 48 inch x 4.4 mm rendimiento 26.15 sf/ctn from MSI (Vinyl (SPC), 4.4 mm thick, 7 inches wide, installation: Click-Together Floating). sold by the box from Wood Floors Plus in Glen Burnie, MD.",
     "img": "img/CAT-0011-1.webp",
     "imagenes": [
@@ -68,8 +37,8 @@
     "catalogo_nombre": "Solid Hardwood Oak Gunstock",
     "catalogo_precio": 4.5,
     "catalogo_unidad": "SF",
-    "catalogo_categoria": "Solid Hardwood",
-    "catalogo_descripcion": "Special Solid Hardwood Oak Gunstock 3 inch x 3/4 24 sf/ctn CABIN GRADE from Mullican (Oak, Solid, 3/4 inch thick, 3 inches wide, installation: Nail or Staple). sold by the box from 3 inch x 3/4 24 sf/ctn CABIN GRADE 20sf por caja",
+    "catalogo_categoria": "Madera Sólida",
+    "catalogo_descripcion": "Special Solid Hardwood Oak Gunstock 3 inch x 3/4 24 sf/ctn CABIN GRADE from Mullican (Oak, Solid, 3/4 inch thick, 3 inches wide, installation: Nail or Staple). sold by the box from 3 inch x 3/4 24 sf/ctn CABIN GRADE 20 sf por caja",
     "img": "img/CAT-0012-1.webp",
     "imagenes": [
       "img/CAT-0012-1.webp",
@@ -84,7 +53,7 @@
     "catalogo_nombre": "Dubeau Solid Hardwood Maple Natural 3/4 x 4 1/4 inch 17 sf/ctn",
     "catalogo_precio": 4.99,
     "catalogo_unidad": "SF",
-    "catalogo_categoria": "Solid Hardwood",
+    "catalogo_categoria": "Madera Sólida",
     "catalogo_descripcion": "Dubeau Solid Hardwood Maple Natural 3/4 x 4 1/4 inch 17 sf/ctn from Dubeau (Maple, Solid, 3/4 inch thick, 4 1/4 inches wide, installation: Nail or Staple). sold by the box from Wood Floors Plus in Glen Burnie, MD.",
     "img": "img/CAT-0013-1.webp",
     "imagenes": [
@@ -97,10 +66,10 @@
   },
   {
     "catalogo_id": "CAT-0014",
-    "catalogo_nombre": "Village Husk 20 mill",
+    "catalogo_nombre": "Village Husk 20 mil",
     "catalogo_precio": 2.5,
     "catalogo_unidad": "SF",
-    "catalogo_categoria": "LVP",
+    "catalogo_categoria": "Pisos LVP",
     "catalogo_descripcion": "Wear Layer\t20MIL\r\nPlank Width\t7.09″\r\nMaximum Plank Length\t48.03″\r\nDensity Per Sq Meter 2000 KGS\r\nMaterial\t100% VIRGIN MATERIAL\r\nThickness\t5.5MM (4MM SPC CORE PLUS 1.5MM IXPE PADDING)\r\nFinish\tDeep Embossed Texture\r\nLocking System\tVALINGE 2G Angle/Angle\r\n\r\nCoverage Area Per Box\t28.365 Sq. Ft. /Box",
     "img": "img/CAT-0014-1.webp",
     "imagenes": [
@@ -113,7 +82,7 @@
     "catalogo_nombre": "Marine Storm",
     "catalogo_precio": 2.5,
     "catalogo_unidad": "SF",
-    "catalogo_categoria": "LVP",
+    "catalogo_categoria": "Pisos LVP",
     "catalogo_descripcion": "Wear Layer\t20MIL\r\nPlank Width\t7.09″\r\nMaximum Plank Length\t48.03″\r\nDensity Per Sq Meter\t2000 KGS\r\nMaterial\t100% VIRGIN MATERIAL\r\nThickness\t5.5MM (4MM SPC CORE PLUS 1.5MM IXPE PADDING)\r\nFinish\tDeep Embossed Texture\r\nLocking System\tVALINGE 2G Angle/Angle\r\n28.365 Sq. Ft. /Box",
     "img": "img/CAT-0015-3.webp",
     "imagenes": [
@@ -127,8 +96,8 @@
     "catalogo_nombre": "Teton Gray",
     "catalogo_precio": 1.95,
     "catalogo_unidad": "SF",
-    "catalogo_categoria": "SPC Vinyl Flooring",
-    "catalogo_descripcion": "Wear Layer 20MIL Plank Width 8.98″ Maximum Plank Length 48.03″ Density Per Sq Meter\t2000 KGS\r\nMaterial\t100% VIRGIN MATERIAL Thickness\t5.5MM (4MM SPC CORE PLUS 1.5MM IXPE PADDING)\r\nFinish Deep Embossed Texturee Locking System VALINGE 2G Angle/Angle Coverage Area Per Box 29.93 Sq. Ft. /Box  Planks Per Box 12",
+    "catalogo_categoria": "Pisos LVP",
+    "catalogo_descripcion": "Wear Layer 20MIL Plank Width 8.98″ Maximum Plank Length 48.03″ Density Per Sq Meter\t2000 KGS\r\nMaterial\t100% VIRGIN MATERIAL Thickness\t5.5MM (4MM SPC CORE PLUS 1.5MM IXPE PADDING)\r\nFinish Deep Embossed Texture Locking System VALINGE 2G Angle/Angle Coverage Area Per Box 29.93 Sq. Ft. /Box  Planks Per Box 12",
     "img": "img/CAT-0016-3.webp",
     "imagenes": [
       "img/CAT-0016-2.webp",
@@ -150,10 +119,11 @@
   },
   {
     "catalogo_id": "CAT-0018",
-    "catalogo_nombre": "Key West 30 mill",
+    "catalogo_nombre": "Key West 30 mil",
     "catalogo_precio": 2.63,
     "catalogo_unidad": "SF",
-    "catalogo_descripcion": "7 x48 key west 7.00 mm 30 mill. 23.60 sf per box",
+    "catalogo_categoria": "Pisos LVP",
+    "catalogo_descripcion": "7 x 48 Key West 7.00 mm 30 mil. 23.60 sf per box",
     "img": "img/CAT-0018-1.webp",
     "imagenes": [
       "img/CAT-0018-1.webp",
@@ -164,11 +134,11 @@
   },
   {
     "catalogo_id": "CAT-0019",
-    "catalogo_nombre": "Shoemoldin 1/2x 1/3 x 12",
+    "catalogo_nombre": "Shoe Molding 1/2 x 3/4 x 12",
     "catalogo_precio": 5.65,
     "catalogo_unidad": "EA",
-    "catalogo_categoria": "molding",
-    "catalogo_descripcion": "12 LF per piece .",
+    "catalogo_categoria": "Molduras",
+    "catalogo_descripcion": "12 LF per piece.",
     "img": "img/CAT-0019-1.webp",
     "imagenes": [
       "img/CAT-0019-1.webp",
@@ -178,10 +148,10 @@
   },
   {
     "catalogo_id": "CAT-0020",
-    "catalogo_nombre": "Underlamnitate 450-500sf",
+    "catalogo_nombre": "Underlayment 450-500 sf",
     "catalogo_precio": 139.5,
     "catalogo_unidad": "EA",
-    "catalogo_categoria": "underlaminate",
+    "catalogo_categoria": "Underlayment",
     "catalogo_descripcion": "400 SF per roll",
     "img": "img/CAT-0020-1.webp",
     "imagenes": [
@@ -191,10 +161,10 @@
   },
   {
     "catalogo_id": "CAT-0021",
-    "catalogo_nombre": "Baseboard 11/16 inch x 5 1/4 inch 12 foot length",
+    "catalogo_nombre": "Baseboard 5 1/4\" x 12 LF",
     "catalogo_precio": 19.75,
     "catalogo_unidad": "EA",
-    "catalogo_categoria": "Moldings",
+    "catalogo_categoria": "Molduras",
     "catalogo_descripcion": "Molding WM163E Primed Base 11/16 inch x 5 1/4 inch 12 LF per piece",
     "img": "img/CAT-0021-1.webp",
     "imagenes": [
@@ -203,13 +173,27 @@
   },
   {
     "catalogo_id": "CAT-0022",
-    "catalogo_nombre": "Baseboard 3 1/4",
+    "catalogo_nombre": "Baseboard 3 1/4\" x 12 LF",
     "catalogo_precio": 16.45,
     "catalogo_unidad": "EA",
-    "catalogo_descripcion": "12 LF per piece. Whith primer base white",
+    "catalogo_categoria": "Molduras",
+    "catalogo_descripcion": "12 LF per piece. With white primer base.",
     "img": "img/CAT-0022-1.webp",
     "imagenes": [
       "img/CAT-0022-1.webp"
+    ]
+  },
+  {
+    "catalogo_id": "CAT-0023",
+    "catalogo_nombre": "Stair Nousing",
+    "catalogo_precio": 32.47,
+    "catalogo_unidad": "EA",
+    "catalogo_categoria": "molding",
+    "catalogo_descripcion": "Stair Nousing. 8 lf per piece . Diferents colors.",
+    "img": "img/CAT-0023-1.webp",
+    "imagenes": [
+      "img/CAT-0023-1.webp",
+      "img/CAT-0023-2.webp"
     ]
   }
 ]
